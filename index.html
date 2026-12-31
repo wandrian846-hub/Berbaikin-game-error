@@ -493,13 +493,13 @@
   #vrm-dl-card.show { display: block; }
   #cinema-live-overlay {
     position: fixed;
-    z-index: 9;
+    z-index: 4;
     display: none;
     overflow: hidden;
-    border-radius: 6px;
-    border: 1.5px solid rgba(34, 211, 238, 0.8);
-    background: #020617;
-    box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+    border-radius: 2px;
+    border: 0;
+    background: #000;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
   }
   #cinema-live-overlay iframe {
     width: 100%;
@@ -2259,7 +2259,11 @@
           <button type="button" class="btn-secondary" id="btn-cinema-vid-mute" style="width:auto; padding:6px 9px; font-size:10.5px; display:none;">🔇 Suara Off</button>
           <button type="button" class="btn-secondary" id="btn-cinema-vid-stop" style="width:auto; padding:6px 9px; font-size:10.5px; display:none;">⏹ Matikan</button>
         </div>
-        <div id="cinema-vid-status" style="font-size:10px; color:#94a3b8; margin-top:4px;">Pilih file video agar langsung diputar live di layar besar 3D Teras.</div>
+        <div style="display:flex; gap:5px; margin-top:6px;">
+          <input type="text" id="input-cinema-vid-url" placeholder="Atau tempel link video langsung (.mp4 / .webm)..." style="flex:1; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:5px 8px; color:#fff; font-size:10.5px;">
+          <button type="button" class="btn-primary" id="btn-cinema-vid-url" style="width:auto; padding:5px 9px; font-size:10px;">▶ Putar 3D</button>
+        </div>
+        <div id="cinema-vid-status" style="font-size:10px; color:#94a3b8; margin-top:4px;">Video .mp4/.webm diputar <b>langsung di dalam layar 3D</b> (karaktermu tetap di depan layar, tidak ketutupan!).</div>
       </div>
       <div style="margin-top:8px; text-align:center;">
         <a id="yt-fallback-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="display:none; color:#7dd3fc; font-size:11.5px; font-weight:700; text-decoration:underline;">↗ Jika error di iframe, buka langsung di YouTube</a>
@@ -5014,6 +5018,7 @@ window.addEventListener('error', function(e) {
   const keys = {};
   window.addEventListener('keydown', (e) => {
     if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (!e || typeof e.key !== 'string') return;
     const k = e.key.toLowerCase();
     keys[k] = true;
     if (k === ' ') { e.preventDefault(); doJump(); }
@@ -5022,6 +5027,7 @@ window.addEventListener('error', function(e) {
     if (k === 'c') { toggleChat(); }
   });
   window.addEventListener('keyup', (e) => {
+    if (!e || typeof e.key !== 'string') return;
     const k = e.key.toLowerCase();
     keys[k] = false;
     if (k === 'shift') { state.sprinting = false; updateHUD(); }
@@ -6223,9 +6229,12 @@ window.addEventListener('error', function(e) {
     } else if (msg.type === 'yt_search' && msg.query) {
       loadYoutubeSearch(msg.query, true);
       showToast('🔎 ' + msg.name + ' mencari: ' + msg.query);
+    } else if (msg.type === 'cinema_url' && msg.url) {
+      if (typeof playCinema3dUrl === 'function') playCinema3dUrl(msg.url, true);
+      showToast('🎬 ' + (msg.name || 'Pemain') + ' memutar video di Layar 3D Teras!');
     } else if (msg.type === 'yt_play' && msg.videoId) {
       loadYoutubeCinema(msg.videoId, true);
-      showToast('🎬 ' + msg.name + ' memutar video di Bioskop Teras!');
+      showToast('🎬 ' + (msg.name || 'Pemain') + ' memutar YouTube di Laptop Bioskop!');
     } else if (msg.type === 'ig_post' && msg.img) {
       if (typeof addIgPost === 'function') addIgPost(msg.name || 'Pemain', msg.caption || '', msg.img, false);
       showToast('📸 ' + (msg.name || 'Pemain') + ' memposting foto di InstaSakura!');
@@ -6463,17 +6472,30 @@ window.addEventListener('error', function(e) {
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     const b64 = btoa(bin);
-    const chunkSize = 16000;
+    const chunkSize = 12000;
     const total = Math.ceil(b64.length / chunkSize);
     _mySkinChunkCache = { skinId, b64, chunkSize, total };
     roomSkins.set(skinId, { id: skinId, name: currentPlayerVrm.name, owner: state.playerName, ownerId: myPeerId, size: bytes.length, total, data: currentPlayerVrm.data.slice(0) });
     renderRoomSkins();
     broadcastOnline({ type: 'skin_meta', id: myPeerId, name: state.playerName, skinId, skinName: currentPlayerVrm.name, size: bytes.length, total });
+    // Fast direct PeerJS binary path if available
+    if (peerObj && !peerObj.destroyed && typeof remotePeers !== 'undefined') {
+      remotePeers.forEach((_rp, pid) => {
+        try {
+          const dc = peerObj.connect(pid, { reliable: true, serialization: 'binary' });
+          dc.on('open', () => {
+            try { dc.send({ type: 'vrm_bin', ownerId: myPeerId, name: currentPlayerVrm.name, data: currentPlayerVrm.data }); } catch (_) {}
+            setTimeout(() => { try { dc.close(); } catch (_) {} }, 1200);
+          });
+        } catch (_) {}
+      });
+    }
+    // Safe paced MQTT fallback chunks (12 KB @ 45ms so broker never drops!)
     for (let i = 0; i < total; i++) {
       const part = b64.slice(i * chunkSize, (i + 1) * chunkSize);
       setTimeout(() => {
         broadcastOnline({ type: 'skin_chunk', id: myPeerId, skinId, idx: i, total, b64: part });
-      }, 40 + i * 35);
+      }, 50 + i * 45);
     }
     if (!silent) showToast('📤 Skin "' + currentPlayerVrm.name + '" dibagikan ke semua pemain!');
   }
@@ -6521,6 +6543,8 @@ window.addEventListener('error', function(e) {
       }
     }, 9000);
   }
+  let _vrmMaxPct = 0;
+  let _vrmCurName = '';
   function updateVrmDlCard(name, statusTxt, pct, isDone) {
     const card = document.getElementById('vrm-dl-card');
     if (!card) return;
@@ -6532,9 +6556,13 @@ window.addEventListener('error', function(e) {
     const br = document.getElementById('vrm-dl-bar');
     const sp = document.getElementById('vrm-dl-spin');
     const ac = document.getElementById('vrm-dl-actions');
-    if (ti) ti.textContent = name || 'skin.vrm';
+    const nextName = name || 'skin.vrm';
+    if (nextName !== _vrmCurName) { _vrmCurName = nextName; _vrmMaxPct = 0; }
+    if (ti) ti.textContent = nextName;
     if (st) st.textContent = statusTxt || '';
-    const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    const rawP = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    const p = isDone ? (rawP === 0 ? 0 : 100) : Math.max(_vrmMaxPct, rawP);
+    if (!isDone) _vrmMaxPct = p; else _vrmMaxPct = 0;
     if (pc) pc.textContent = p + '%';
     if (br) br.style.width = p + '%';
     if (sp) {
@@ -6674,6 +6702,24 @@ window.addEventListener('error', function(e) {
   }, { passive: true });
   function bindPeerVoiceCalls(p) {
     if (!p) return;
+    p.on('connection', (conn) => {
+      conn.on('data', (d) => {
+        if (d && d.type === 'vrm_bin' && d.data && d.ownerId) {
+          const buf = d.data instanceof ArrayBuffer ? d.data : (d.data.buffer || null);
+          if (!buf) return;
+          const nm = d.name || 'skin.vrm';
+          const key = d.ownerId + '_' + nm;
+          roomSkins.set(key, { id: key, name: nm, owner: (remotePeers.get(d.ownerId)?.name || 'Pemain'), ownerId: d.ownerId, size: buf.byteLength, data: buf.slice(0) });
+          saveVrmSkin('dl_' + nm, nm, buf);
+          renderRoomSkins();
+          if (typeof applyVrmToRemotePeer === 'function') applyVrmToRemotePeer(d.ownerId, buf, nm);
+          if (pendingAutoDlPeers.has(d.ownerId)) {
+            pendingAutoDlPeers.delete(d.ownerId);
+            if (typeof finishVrmDlAndEquip === 'function') finishVrmDlAndEquip(nm, buf);
+          }
+        }
+      });
+    });
     p.on('call', (call) => {
       try {
         call.answer(localMicStream || undefined);
@@ -6779,11 +6825,9 @@ window.addEventListener('error', function(e) {
     }
     const embedUrl = 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1';
     frame.src = embedUrl;
-    const liveF = document.getElementById('yt-live-screen-frame');
-    if (liveF) liveF.src = embedUrl;
-    window._liveYtActive = true;
+    window._liveYtActive = false;
     empty.style.display = 'none';
-    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Video tampil langsung di layar bioskop!');
+    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Buka Laptop Bioskop untuk menonton (atau Pilih Video .mp4 agar tampil 3D!)');
     if (fb) {
       fb.href = 'https://www.youtube.com/watch?v=' + videoId;
       fb.style.display = 'inline-block';
@@ -6979,12 +7023,12 @@ window.addEventListener('error', function(e) {
       applyMap('teras', true);
     }
     if (typeof playerContainer !== 'undefined') {
-      playerContainer.position.set(0, 0, 5.2);
+      playerContainer.position.set(0, 0, 2.2);
       playerContainer.rotation.y = Math.PI;
     }
     state.camMode = 0;
     camYaw = Math.PI;
-    camPitch = 0.04;
+    camPitch = -0.04;
     if (typeof sendMyStateNow === 'function') sendMyStateNow();
     showToast('🖥️ Langsung fokus ke layar lebar Bioskop Teras!');
   }
@@ -6997,7 +7041,7 @@ window.addEventListener('error', function(e) {
       saveYtHistory(raw.length > 34 ? ('Video ' + vid) : raw, vid, false);
       loadYoutubeCinema(vid, false);
       broadcastOnline({ type: 'yt_play', id: myPeerId, name: state.playerName, videoId: vid });
-      focusCinemaWideScreen();
+      openModal('modal-cinema');
     } else {
       saveYtHistory(raw, '', true);
       searchYoutubeVideos(raw, ['yt-results-cinema', 'yt-results-phone']);
@@ -7078,6 +7122,7 @@ window.addEventListener('error', function(e) {
       if (btnVidStop) btnVidStop.style.display = 'inline-block';
       if (cinemaVidStatus) cinemaVidStatus.textContent = '▶ Diputar di layar 3D Teras: ' + file.name;
       showToast('🎬 Video diputar langsung di layar 3D Teras!');
+      if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
       e.target.value = '';
     });
   }
@@ -7098,7 +7143,45 @@ window.addEventListener('error', function(e) {
       btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On';
     });
   }
-  if (btnVidStop) btnVidStop.addEventListener('click', stopCinema3dVideo);
+  if (btnVidStop) btnVidStop.addEventListener('click', () => {
+    stopCinema3dVideo();
+    window._lastCinemaUrl = '';
+    broadcastOnline({ type: 'yt_stop', id: myPeerId });
+  });
+  function playCinema3dUrl(url, silent) {
+    if (!url || !cinemaVidEl) return;
+    stopCinema3dVideo();
+    cinemaVidEl.setAttribute('playsinline', '');
+    cinemaVidEl.setAttribute('webkit-playsinline', '');
+    cinemaVidEl.crossOrigin = 'anonymous';
+    cinemaVidEl.src = url;
+    cinemaVidEl.muted = false;
+    cinemaVidEl.play().catch(() => {
+      cinemaVidEl.muted = true;
+      cinemaVidEl.play().catch(() => {});
+      if (btnVidMute) btnVidMute.textContent = '🔇 Suara Off';
+    });
+    cinemaVideoTex = new THREE.VideoTexture(cinemaVidEl);
+    cinemaVideoTex.encoding = THREE.sRGBEncoding;
+    cinemaVideoTex.minFilter = THREE.LinearFilter;
+    cinemaVideoTex.magFilter = THREE.LinearFilter;
+    cinemaScreenMesh.material.map = cinemaVideoTex;
+    cinemaScreenMesh.material.needsUpdate = true;
+    window._lastCinemaUrl = url;
+    if (btnVidToggle) { btnVidToggle.style.display = 'inline-block'; btnVidToggle.textContent = '⏸ Pause'; }
+    if (btnVidMute) { btnVidMute.style.display = 'inline-block'; btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On'; }
+    if (btnVidStop) btnVidStop.style.display = 'inline-block';
+    if (cinemaVidStatus) cinemaVidStatus.textContent = '▶ Diputar bareng di layar 3D Teras!';
+    if (!silent) showToast('🎬 Video 3D diputar & dikirim ke semua pemain!');
+  }
+
+  document.getElementById('btn-cinema-vid-url')?.addEventListener('click', () => {
+    const url = (document.getElementById('input-cinema-vid-url')?.value || '').trim();
+    if (!url) { showToast('Tempel link video .mp4 / .webm dulu!'); return; }
+    playCinema3dUrl(url, false);
+    broadcastOnline({ type: 'cinema_url', id: myPeerId, name: state.playerName, url });
+    if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
+  });
 
   document.getElementById('laptop-tag-btn')?.addEventListener('click', () => {
     sfxClick(); openModal('modal-cinema');
@@ -8124,7 +8207,12 @@ window.addEventListener('error', function(e) {
     }
 
     // Animate falling sakura petals
-    if (terasMapGroup.visible) { terasOrbs.forEach((og, i) => { og.rotation.y += dt * (0.45 + i * 0.15); og.rotation.x += dt * 0.2; }); }
+    if (terasMapGroup.visible) {
+      terasOrbs.forEach((og, i) => { og.rotation.y += dt * (0.45 + i * 0.15); og.rotation.x += dt * 0.2; });
+      if (typeof cinemaVideoTex !== 'undefined' && cinemaVideoTex && typeof cinemaVidEl !== 'undefined' && cinemaVidEl && cinemaVidEl.readyState >= 2) {
+        cinemaVideoTex.needsUpdate = true;
+      }
+    }
     if (pantaiMapGroup.visible) {
       pOceanTex.offset.y = (t * 0.025) % 1;
       pFoam.position.x = 22.0 + Math.sin(t * 1.15) * 0.9;
@@ -8244,8 +8332,10 @@ window.addEventListener('error', function(e) {
     const liveOv = document.getElementById('cinema-live-overlay');
     const inLobbyNow = document.body.classList.contains('in-lobby');
     if (terasMapGroup.visible && !inLobbyNow) {
+      // Never draw HTML iframe on top of the 3D canvas (prevents covering the player's skin!)
+      if (liveOv) liveOv.style.display = 'none';
       if (lapBtn) {
-        const lp = new THREE.Vector3(2.35, 1.85, 10.65).project(camera);
+        const lp = new THREE.Vector3(2.35, 1.55, 10.65).project(camera);
         const onScr = lp.z > -1 && lp.z < 1 && lp.x > -1.05 && lp.x < 1.05 && lp.y > -1.05 && lp.y < 1.05;
         if (onScr) {
           lapBtn.style.display = 'block';
@@ -8253,26 +8343,6 @@ window.addEventListener('error', function(e) {
           lapBtn.style.top = ((-lp.y * 0.5 + 0.5) * window.innerHeight) + 'px';
         } else { lapBtn.style.display = 'none'; }
       }
-      if (liveOv && window._liveYtActive && !document.getElementById('modal-cinema')?.classList.contains('open')) {
-        const cLT = new THREE.Vector3(6.95, 6.27, 13.04).project(camera);
-        const cRB = new THREE.Vector3(-6.95, 0.33, 13.04).project(camera);
-        const cMid = new THREE.Vector3(0, 3.3, 13.04).project(camera);
-        if (cMid.z > -1 && cMid.z < 1) {
-          const x1 = (cLT.x * 0.5 + 0.5) * window.innerWidth;
-          const y1 = (-cLT.y * 0.5 + 0.5) * window.innerHeight;
-          const x2 = (cRB.x * 0.5 + 0.5) * window.innerWidth;
-          const y2 = (-cRB.y * 0.5 + 0.5) * window.innerHeight;
-          const lx = Math.min(x1, x2), ty = Math.min(y1, y2);
-          const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
-          if (w > 60 && h > 34) {
-            liveOv.style.display = 'block';
-            liveOv.style.left = lx + 'px';
-            liveOv.style.top = ty + 'px';
-            liveOv.style.width = w + 'px';
-            liveOv.style.height = h + 'px';
-          } else { liveOv.style.display = 'none'; }
-        } else { liveOv.style.display = 'none'; }
-      } else if (liveOv) { liveOv.style.display = 'none'; }
     } else {
       if (lapBtn) lapBtn.style.display = 'none';
       if (liveOv) liveOv.style.display = 'none';
