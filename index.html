@@ -468,12 +468,18 @@
     text-align: center;
   }
   #emote-req-card.show { display: block; }
+  #modal-phone {
+    padding: 8px;
+    align-items: center;
+    justify-content: center;
+  }
   .phone-shell {
-    width: min(92vw, 332px);
-    max-height: 86vh;
+    width: min(92vw, 344px);
+    height: min(86dvh, 520px);
+    max-height: 90dvh;
     background: #0b1020;
     border: 4px solid #334155;
-    border-radius: 30px;
+    border-radius: 28px;
     box-shadow: 0 20px 55px rgba(0,0,0,0.75);
     display: flex;
     flex-direction: column;
@@ -484,20 +490,43 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 16px 6px;
+    padding: 6px 14px 5px;
     background: #0f172a;
     font-size: 11px;
     font-weight: 700;
     color: #cbd5e1;
+    flex-shrink: 0;
   }
   .phone-screen {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
-    min-height: 360px;
-    max-height: 62vh;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
     background: #0f172a;
-    padding: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
   }
+  .phone-app {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
+  #papp-wa {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+  .phone-screen::-webkit-scrollbar,
+  .wa-wallpaper::-webkit-scrollbar,
+  .wa-list::-webkit-scrollbar { width: 4px; }
+  .phone-screen::-webkit-scrollbar-thumb,
+  .wa-wallpaper::-webkit-scrollbar-thumb,
+  .wa-list::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
   .phone-home-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -534,17 +563,256 @@
     cursor: pointer;
     padding: 4px 12px;
   }
-  .wa-msg {
-    max-width: 82%;
-    padding: 7px 10px;
+  .phone-app-tile { position: relative; }
+  .wa-home-badge {
+    position: absolute;
+    top: 7px;
+    right: 9px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: #25d366;
+    color: #0b141a;
+    font-size: 10px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .wa-shell {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    background: #111b21;
     border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .wa-hdr {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #202c33;
+    padding: 8px 10px;
+    color: #e9edef;
+    flex-shrink: 0;
+  }
+  .wa-back-btn {
+    background: none;
+    border: none;
+    color: #aebac1;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 2px 6px 2px 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .wa-back-badge {
+    background: #25d366;
+    color: #0b141a;
+    font-size: 9px;
+    font-weight: 900;
+    border-radius: 99px;
+    padding: 1px 5px;
+    display: none;
+  }
+  .wa-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00a884, #075e54);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .wa-avatar.dm { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+  .wa-online-dot {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #25d366;
+    border: 2px solid #202c33;
+  }
+  .wa-hdr-info { flex: 1; min-width: 0; }
+  .wa-hdr-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e9edef;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-hdr-sub {
+    font-size: 10px;
+    color: #8696a0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wa-hdr-sub.typing { color: #25d366; font-weight: 700; }
+  .wa-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: #111b21;
+  }
+  .wa-list-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 11px;
+    border-bottom: 1px solid rgba(134,150,160,0.12);
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .wa-list-item:active { background: #202c33; }
+  .wa-list-body { flex: 1; min-width: 0; }
+  .wa-list-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .wa-list-name { font-size: 12.5px; font-weight: 700; color: #e9edef; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wa-list-time { font-size: 9.5px; color: #8696a0; flex-shrink: 0; }
+  .wa-list-bot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
+  .wa-list-prev { font-size: 10.5px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wa-unread {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: #25d366;
+    color: #0b141a;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .wa-wallpaper {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background-color: #0b141a;
+    background-image: radial-gradient(rgba(134,150,160,0.09) 1px, transparent 1px);
+    background-size: 16px 16px;
+    padding: 8px 8px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .wa-empty {
+    margin: auto;
+    background: #182229;
+    color: #8696a0;
+    font-size: 10.5px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    text-align: center;
+    max-width: 85%;
+  }
+  .wa-msg {
+    max-width: 84%;
+    padding: 6px 9px 4px;
+    border-radius: 10px;
     font-size: 11.5px;
-    margin-bottom: 6px;
     line-height: 1.35;
     word-break: break-word;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
   }
-  .wa-msg.me { margin-left: auto; background: #005c4b; color: #e9edef; }
-  .wa-msg.other { margin-right: auto; background: #202c33; color: #e9edef; }
+  .wa-msg.me {
+    align-self: flex-end;
+    background: #005c4b;
+    color: #e9edef;
+    border-top-right-radius: 2px;
+  }
+  .wa-msg.other {
+    align-self: flex-start;
+    background: #202c33;
+    color: #e9edef;
+    border-top-left-radius: 2px;
+  }
+  .wa-msg-sender {
+    font-size: 10px;
+    font-weight: 800;
+    margin-bottom: 1px;
+  }
+  .wa-msg-text { color: #e9edef; }
+  .wa-msg-meta {
+    align-self: flex-end;
+    font-size: 9px;
+    color: rgba(233,237,239,0.62);
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .wa-tick { color: #53bdeb; font-size: 10.5px; letter-spacing: -1px; font-weight: 800; }
+  .wa-typing-in {
+    align-self: flex-start;
+    background: #202c33;
+    border-radius: 10px;
+    border-top-left-radius: 2px;
+    padding: 7px 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .wa-typing-in span {
+    width: 6px; height: 6px; border-radius: 50%; background: #8696a0;
+    animation: typingBounce 1.1s infinite ease-in-out;
+  }
+  .wa-typing-in span:nth-child(2) { animation-delay: 0.18s; }
+  .wa-typing-in span:nth-child(3) { animation-delay: 0.36s; }
+  .wa-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    background: #111b21;
+    flex-shrink: 0;
+  }
+  .wa-input-bar input {
+    flex: 1;
+    background: #2a3942;
+    border: none;
+    border-radius: 99px;
+    padding: 8px 13px;
+    color: #e9edef;
+    font-size: 12px;
+    outline: none;
+  }
+  .wa-send-btn {
+    background: #00a884;
+    border: none;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
   .ig-card {
     background: #111827;
     border: 1px solid rgba(255,255,255,0.1);
@@ -1333,6 +1601,31 @@
     .npc-chip { min-width: 136px; padding: 5px 8px; }
   }
   /* Compact Horizontal / Landscape Phone Layout */
+  @media (orientation: landscape) and (max-height: 560px) {
+    #modal-phone { padding: 4px; }
+    .phone-shell {
+      width: min(94vw, 560px);
+      height: 92dvh;
+      max-height: 92dvh;
+      border-width: 3px;
+      border-radius: 18px;
+    }
+    .phone-notch { padding: 4px 12px; font-size: 10px; }
+    .phone-screen { padding: 6px; }
+    .phone-nav { padding: 4px 8px; }
+    .phone-nav button { font-size: 16px; padding: 2px 10px; }
+    .phone-home-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 10px 6px;
+    }
+    .phone-app-tile { padding: 12px 6px; font-size: 11px; border-radius: 14px; }
+    .wa-hdr { padding: 5px 8px; }
+    .wa-avatar { width: 28px; height: 28px; font-size: 12px; }
+    .wa-input-bar { padding: 5px 6px; }
+    .wa-input-bar input { padding: 6px 11px; font-size: 11.5px; }
+    .wa-send-btn { width: 30px; height: 30px; font-size: 13px; }
+  }
   @media (orientation: landscape) and (max-height: 520px) {
     #lobby-screen { padding: 8px 14px 0; }
     .lobby-title { font-size: clamp(26px, 5vw, 42px); }
@@ -1511,7 +1804,7 @@
     <span class="top-icon-box pink">🎬</span>
     <span class="top-icon-lbl">Bioskop</span>
   </button>
-    <button class="top-icon-btn" id="btn-switch-map" title="Ganti Map Jakarta / Teras">
+  <button class="top-icon-btn" id="btn-switch-map" title="Ganti Map Jakarta / Teras">
     <span class="top-icon-box pink" id="hud-map-icon">🏙️</span>
     <span class="top-icon-lbl" id="hud-map-lbl">Jakarta</span>
   </button>
@@ -1649,6 +1942,7 @@
         <div style="text-align:center; padding:10px 0 4px; font-size:12px; color:#94a3b8;">Pilih Aplikasi</div>
         <div class="phone-home-grid">
           <button class="phone-app-tile" data-papp="wa" style="background:linear-gradient(135deg,#16a34a,#15803d);">
+            <span id="wa-home-badge" class="wa-home-badge" style="display:none;">0</span>
             <span style="font-size:28px;">💬</span><span>WA Chat</span>
           </button>
           <button class="phone-app-tile" data-papp="emot" style="background:linear-gradient(135deg,#ec4899,#db2777);">
@@ -1663,18 +1957,38 @@
         </div>
       </div>
 
-      <!-- WA CHAT -->
+      <!-- WA CHAT (Mirip WhatsApp: Daftar Chat + Grup + DM Pemain) -->
       <div id="papp-wa" class="phone-app" style="display:none;">
-        <div style="display:flex; align-items:center; justify-content:space-between; background:#075e54; padding:8px 10px; border-radius:10px; margin-bottom:8px; font-weight:800; font-size:12.5px;">
-          <span>💬 Grup Online RP</span>
-          <span style="font-size:10px; opacity:0.85;">Live</span>
+        <div class="wa-shell">
+          <!-- VIEW 1: DAFTAR CHAT -->
+          <div id="wa-view-list" style="display:none; flex-direction:column; height:100%;">
+            <div class="wa-hdr" style="background:#075e54;">
+              <div class="wa-hdr-info">
+                <div class="wa-hdr-title" style="font-size:14.5px;">WhatsApp RP</div>
+                <div class="wa-hdr-sub" id="wa-list-sub" style="color:#d9fdd3;">Pilih grup atau pemain online</div>
+              </div>
+            </div>
+            <div class="wa-list" id="wa-chat-list"></div>
+          </div>
+          <!-- VIEW 2: RUANG CHAT -->
+          <div id="wa-view-chat" style="display:flex; flex-direction:column; height:100%;">
+            <div class="wa-hdr">
+              <button type="button" class="wa-back-btn" id="wa-btn-back" title="Daftar Chat">
+                ← <span class="wa-back-badge" id="wa-back-badge">0</span>
+              </button>
+              <div class="wa-avatar" id="wa-hdr-avatar">👥</div>
+              <div class="wa-hdr-info">
+                <div class="wa-hdr-title" id="wa-hdr-title">Grup Online RP</div>
+                <div class="wa-hdr-sub" id="wa-typing-bar">1 online</div>
+              </div>
+            </div>
+            <div id="wa-chat-log" class="wa-wallpaper"></div>
+            <form id="wa-chat-form" class="wa-input-bar">
+              <input type="text" id="wa-chat-input" placeholder="Ketik pesan..." maxlength="160" autocomplete="off">
+              <button type="submit" class="wa-send-btn">➤</button>
+            </form>
+          </div>
         </div>
-        <div id="wa-chat-log" style="height:245px; overflow-y:auto; background:#0b141a; border-radius:10px; padding:8px; margin-bottom:8px;"></div>
-        <div id="wa-typing-bar" style="min-height:16px; font-size:10.5px; color:#53bdeb; font-weight:700; padding:0 4px 4px;"></div>
-        <form id="wa-chat-form" style="display:flex; gap:6px;">
-          <input type="text" id="wa-chat-input" placeholder="Ketik pesan WA..." maxlength="120" style="flex:1; background:#202c33; border:none; border-radius:99px; padding:8px 12px; color:#fff; font-size:12px;">
-          <button type="submit" style="background:#00a884; border:none; border-radius:50%; width:34px; height:34px; color:#fff; font-weight:800; cursor:pointer;">➤</button>
-        </form>
       </div>
 
       <!-- EMOT -->
@@ -2002,6 +2316,14 @@
           </div>
         </div>
 
+        <div class="field" style="margin-top:6px;">
+          <label><span>✋ Jari Kiri (Buka / Genggam)</span><span id="val-finger-l">0%</span></label>
+          <input type="range" id="sl-finger-l" min="0" max="100" step="5" value="0">
+        </div>
+        <div class="field">
+          <label><span>🤚 Jari Kanan (Buka / Genggam)</span><span id="val-finger-r">0%</span></label>
+          <input type="range" id="sl-finger-r" min="0" max="100" step="5" value="0">
+        </div>
         <div class="field" style="margin-top:8px;">
           <label><span>Kecepatan Animasi Timeline</span><span id="val-anim-spd">1.0x</span></label>
           <input type="range" id="an-spd" min="0.2" max="3.0" step="0.1" value="1.0">
@@ -3024,21 +3346,12 @@ window.addEventListener('error', function(e) {
 
   // Giant Cinema Screen (14m x 6.4m) mounted on rear wall facing the sofa!
   function makeCinemaPosterTex() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
     const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 512, 256);
-    grd.addColorStop(0, '#040914'); grd.addColorStop(0.5, '#0c2340'); grd.addColorStop(1, '#040914');
-    g.fillStyle = grd; g.fillRect(0, 0, 512, 256);
-    g.strokeStyle = '#22d3ee'; g.lineWidth = 6; g.strokeRect(8, 8, 496, 240);
-    g.fillStyle = '#38bdf8'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
-    g.fillText('🎬 BIOSKOP TERAS', 256, 114);
-    g.fillStyle = '#cbd5e1'; g.font = '18px sans-serif';
-    g.fillText('Tekan tombol Bioskop di atas untuk putar YouTube', 256, 158);
-    // Tiny play badge
-    g.fillStyle = '#ef4444';
-    g.beginPath(); g.roundRect ? g.roundRect(226, 178, 60, 36, 9) : g.rect(226, 178, 60, 36); g.fill();
-    g.fillStyle = '#fff';
-    g.beginPath(); g.moveTo(250, 187); g.lineTo(250, 205); g.lineTo(266, 196); g.closePath(); g.fill();
+    const grd = g.createLinearGradient(0, 0, 256, 128);
+    grd.addColorStop(0, '#020617'); grd.addColorStop(0.5, '#071326'); grd.addColorStop(1, '#020617');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 128);
+    g.strokeStyle = 'rgba(34,211,238,0.45)'; g.lineWidth = 3; g.strokeRect(3, 3, 250, 122);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
@@ -3750,9 +4063,11 @@ window.addEventListener('error', function(e) {
   joyBase.addEventListener('pointerup', endJoy);
   joyBase.addEventListener('pointercancel', endJoy);
 
-  const POSE_BONES = ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg', 'leftKnee', 'rightKnee'];
+  const POSE_BONES = ['head', 'torso', 'leftArm', 'leftElbow', 'leftHand', 'rightArm', 'rightElbow', 'rightHand', 'leftLeg', 'rightLeg', 'leftKnee', 'rightKnee'];
   const BONE_LABELS = {
-    head: 'Kepala', torso: 'Badan', leftArm: 'Lengan Kiri', rightArm: 'Lengan Kanan',
+    head: 'Kepala', torso: 'Badan',
+    leftArm: 'Bahu Kiri', leftElbow: 'Siku Kiri', leftHand: 'Tangan Kiri',
+    rightArm: 'Bahu Kanan', rightElbow: 'Siku Kanan', rightHand: 'Tangan Kanan',
     leftLeg: 'Paha Kiri', rightLeg: 'Paha Kanan', leftKnee: 'Lutut Kiri', rightKnee: 'Lutut Kanan'
   };
 
@@ -3765,7 +4080,7 @@ window.addEventListener('error', function(e) {
   const jointSpheres = {};
   POSE_BONES.forEach(boneKey => {
     const mat = new THREE.MeshBasicMaterial({
-      color: boneKey === 'head' ? 0xffd166 : (boneKey.includes('Arm') ? 0x38bdf8 : (boneKey.includes('Leg') || boneKey.includes('Knee') ? 0x4ade80 : 0xf472b6)),
+      color: boneKey === 'head' ? 0xffd166 : (boneKey.includes('Elbow') ? 0xfb923c : (boneKey.includes('Hand') ? 0x22d3ee : (boneKey.includes('Arm') ? 0x38bdf8 : (boneKey.includes('Leg') || boneKey.includes('Knee') ? 0x4ade80 : 0xf472b6)))),
       transparent: true,
       opacity: 0.9,
       depthTest: false
@@ -3787,7 +4102,8 @@ window.addEventListener('error', function(e) {
 
     const fallbackOffsets = {
       head: [0, 1.85, 0], torso: [0, 1.25, 0],
-      leftArm: [0.36, 1.52, 0], rightArm: [-0.36, 1.52, 0],
+      leftArm: [0.36, 1.52, 0], leftElbow: [0.46, 1.24, 0], leftHand: [0.54, 0.96, 0],
+      rightArm: [-0.36, 1.52, 0], rightElbow: [-0.46, 1.24, 0], rightHand: [-0.54, 0.96, 0],
       leftLeg: [0.16, 0.85, 0], rightLeg: [-0.16, 0.85, 0],
       leftKnee: [0.16, 0.45, 0], rightKnee: [-0.16, 0.45, 0]
     };
@@ -4705,6 +5021,7 @@ window.addEventListener('error', function(e) {
     if (!txt) return;
     inp.value = '';
     appendChat('user', state.playerName + ': ' + txt);
+    if (typeof pushWaMessage === 'function') pushWaMessage('group', { me: true, senderId: myPeerId, senderName: state.playerName, text: txt });
     broadcastOnline({ type: 'chat', id: myPeerId, name: state.playerName, text: txt });
     state.playerSpeech = txt;
     state.playerSpeechTimer = 5.5;
@@ -4972,12 +5289,32 @@ window.addEventListener('error', function(e) {
       }
     } else if (msg.type === 'chat') {
       appendChat('sys', msg.name + ': ' + msg.text);
+      if (typeof pushWaMessage === 'function') {
+        pushWaMessage('group', { me: false, senderId: msg.id, senderName: msg.name || 'Pemain', text: msg.text });
+      }
       const p = remotePeers.get(msg.id);
       if (p) {
         p.typing = false;
         p.typingUntil = 0;
         p.speech = msg.text;
         p.speechTimer = 5.5;
+      }
+      if (typeof updateWaTypingBar === 'function') updateWaTypingBar();
+    } else if (msg.type === 'dm') {
+      if (msg.targetId === myPeerId && msg.text) {
+        const key = 'dm:' + msg.id;
+        if (typeof pushWaMessage === 'function') {
+          pushWaMessage(key, { me: false, senderId: msg.id, senderName: msg.name || 'Pemain', text: msg.text });
+        }
+        const p = remotePeers.get(msg.id);
+        if (p) { p.typing = false; p.typingUntil = 0; }
+        if (typeof updateWaTypingBar === 'function') updateWaTypingBar();
+        const phoneOpen = document.getElementById('modal-phone')?.classList.contains('open');
+        const waOpen = document.getElementById('papp-wa')?.style.display !== 'none';
+        if (!(phoneOpen && waOpen && typeof waActiveThread !== 'undefined' && waActiveThread === key)) {
+          showToast('💬 WA dari ' + (msg.name || 'Pemain') + ': ' + msg.text);
+        }
+        sfxChat();
       }
     } else if (msg.type === 'emote_req') {
       if (msg.targetId === myPeerId) {
@@ -5506,16 +5843,52 @@ window.addEventListener('error', function(e) {
     });
   }
 
-  // --- WA TYPING BAR (inside HP) ---
+  // --- WA TYPING BAR & LIVE STATUS (inside HP) ---
   function updateWaTypingBar() {
     const bar = document.getElementById('wa-typing-bar');
+    const log = document.getElementById('wa-chat-log');
     if (!bar) return;
-    const names = [];
     const now = performance.now();
+    const typingPeers = [];
     remotePeers.forEach(p => {
-      if (p.typing && now <= (p.typingUntil || 0)) names.push(p.name);
+      if (p.typing && now <= (p.typingUntil || 0)) typingPeers.push(p);
     });
-    bar.textContent = names.length ? ('••• ' + names.join(', ') + ' sedang mengetik...') : '';
+    if (waActiveThread && waActiveThread.startsWith('dm:')) {
+      const pid = waActiveThread.slice(3);
+      const target = remotePeers.get(pid);
+      const isTyp = !!(target && target.typing && now <= (target.typingUntil || 0));
+      bar.textContent = isTyp ? 'mengetik...' : (target ? 'online' : 'offline');
+      bar.classList.toggle('typing', isTyp);
+      if (log) {
+        let tb = log.querySelector('.wa-typing-in');
+        if (isTyp && !tb) {
+          tb = document.createElement('div');
+          tb.className = 'wa-typing-in';
+          tb.innerHTML = '<span></span><span></span><span></span>';
+          log.appendChild(tb);
+          log.scrollTop = log.scrollHeight;
+        } else if (!isTyp && tb) tb.remove();
+      }
+    } else {
+      const count = 1 + remotePeers.size;
+      if (typingPeers.length) {
+        bar.textContent = typingPeers.map(p => p.name).join(', ') + ' sedang mengetik...';
+        bar.classList.add('typing');
+      } else {
+        bar.textContent = count + ' online';
+        bar.classList.remove('typing');
+      }
+      if (log) {
+        let tb = log.querySelector('.wa-typing-in');
+        if (typingPeers.length && !tb) {
+          tb = document.createElement('div');
+          tb.className = 'wa-typing-in';
+          tb.innerHTML = '<span></span><span></span><span></span>';
+          log.appendChild(tb);
+          log.scrollTop = log.scrollHeight;
+        } else if (!typingPeers.length && tb) tb.remove();
+      }
+    }
   }
 
   // --- YOUTUBE RIWAYAT PENCARIAN & VIDEO ---
@@ -5603,11 +5976,15 @@ window.addEventListener('error', function(e) {
   function showPhoneApp(name) {
     document.querySelectorAll('.phone-app').forEach(a => { a.style.display = 'none'; });
     const target = document.getElementById('papp-' + name);
-    if (target) target.style.display = 'block';
+    if (target) target.style.display = (name === 'wa' ? 'flex' : 'block');
     if (name === 'ig') renderIgFeed();
     if (name === 'wa') {
-      const wl = document.getElementById('wa-chat-log');
-      if (wl) wl.scrollTop = wl.scrollHeight;
+      renderWaList();
+      if (waInListView) {
+        showWaListView();
+      } else {
+        openWaThread(waActiveThread || 'group');
+      }
     }
   }
   function updatePhoneClock() {
@@ -5626,27 +6003,235 @@ window.addEventListener('error', function(e) {
     b.addEventListener('click', () => showPhoneApp(b.dataset.papp));
   });
 
-  // WA Chat app
-  function appendWaLog(role, text) {
+  // WA Chat app (WhatsApp-style Group + 1-on-1 DM)
+  const WA_COLORS = ['#53bdeb', '#f59e0b', '#f472b6', '#a78bfa', '#34d399', '#fb7185', '#38bdf8'];
+  const waThreads = { group: { title: 'Grup Online RP', msgs: [], unread: 0 } };
+  let waActiveThread = 'group';
+  let waInListView = false;
+
+  function waTimeNow() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function waNameColor(name) {
+    let h = 0;
+    const s = String(name || '');
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return WA_COLORS[Math.abs(h) % WA_COLORS.length];
+  }
+  function waEnsureThread(key, title) {
+    if (!waThreads[key]) waThreads[key] = { title: title || 'Pemain', msgs: [], unread: 0 };
+    else if (title) waThreads[key].title = title;
+    return waThreads[key];
+  }
+  function waUpdateBadges() {
+    let total = 0;
+    let otherUnread = 0;
+    Object.keys(waThreads).forEach(k => {
+      const u = waThreads[k].unread || 0;
+      total += u;
+      if (k !== waActiveThread) otherUnread += u;
+    });
+    const homeB = document.getElementById('wa-home-badge');
+    if (homeB) {
+      homeB.textContent = total > 99 ? '99+' : String(total);
+      homeB.style.display = total > 0 ? 'inline-flex' : 'none';
+    }
+    const backB = document.getElementById('wa-back-badge');
+    if (backB) {
+      backB.textContent = otherUnread > 99 ? '99+' : String(otherUnread);
+      backB.style.display = otherUnread > 0 ? 'inline-block' : 'none';
+    }
+  }
+  function makeWaBubbleEl(m, isGroup) {
+    const d = document.createElement('div');
+    d.className = 'wa-msg ' + (m.me ? 'me' : 'other');
+    if (!m.me && isGroup) {
+      const nm = document.createElement('div');
+      nm.className = 'wa-msg-sender';
+      nm.style.color = waNameColor(m.senderName);
+      nm.textContent = m.senderName || 'Pemain';
+      d.appendChild(nm);
+    }
+    const tx = document.createElement('div');
+    tx.className = 'wa-msg-text';
+    tx.textContent = m.text;
+    d.appendChild(tx);
+    const meta = document.createElement('div');
+    meta.className = 'wa-msg-meta';
+    const tm = document.createElement('span');
+    tm.textContent = m.time || waTimeNow();
+    meta.appendChild(tm);
+    if (m.me) {
+      const tk = document.createElement('span');
+      tk.className = 'wa-tick';
+      tk.textContent = '✓✓';
+      meta.appendChild(tk);
+    }
+    d.appendChild(meta);
+    return d;
+  }
+  function renderWaThread() {
     const wl = document.getElementById('wa-chat-log');
     if (!wl) return;
-    const d = document.createElement('div');
-    d.className = 'wa-msg ' + (role === 'user' ? 'me' : 'other');
-    d.textContent = text;
-    wl.appendChild(d);
+    const th = waEnsureThread(waActiveThread);
+    const isGroup = waActiveThread === 'group';
+    const av = document.getElementById('wa-hdr-avatar');
+    const ti = document.getElementById('wa-hdr-title');
+    if (ti) ti.textContent = isGroup ? 'Grup Online RP' : th.title;
+    if (av) {
+      av.classList.toggle('dm', !isGroup);
+      av.textContent = isGroup ? '👥' : (th.title || 'P').slice(0, 1).toUpperCase();
+    }
+    wl.innerHTML = '';
+    if (!th.msgs.length) {
+      const emp = document.createElement('div');
+      emp.className = 'wa-empty';
+      emp.textContent = isGroup
+        ? 'Belum ada chat di grup. Sapa pemain lain di sini!'
+        : ('Belum ada pesan dengan ' + th.title + '. Kirim sapaan dulu!');
+      wl.appendChild(emp);
+    } else {
+      th.msgs.forEach(m => wl.appendChild(makeWaBubbleEl(m, isGroup)));
+    }
+    updateWaTypingBar();
     wl.scrollTop = wl.scrollHeight;
   }
+  function renderWaList() {
+    const box = document.getElementById('wa-chat-list');
+    const sub = document.getElementById('wa-list-sub');
+    if (!box) return;
+    if (sub) sub.textContent = (1 + remotePeers.size) + ' pemain online';
+    box.innerHTML = '';
+    const addRow = (key, title, isGroup, online) => {
+      const th = waEnsureThread(key, title);
+      const last = th.msgs[th.msgs.length - 1];
+      const row = document.createElement('div');
+      row.className = 'wa-list-item';
+      const av = document.createElement('div');
+      av.className = 'wa-avatar' + (isGroup ? '' : ' dm');
+      av.textContent = isGroup ? '👥' : (title || 'P').slice(0, 1).toUpperCase();
+      if (online && !isGroup) {
+        const dot = document.createElement('span');
+        dot.className = 'wa-online-dot';
+        av.appendChild(dot);
+      }
+      const body = document.createElement('div');
+      body.className = 'wa-list-body';
+      const top = document.createElement('div');
+      top.className = 'wa-list-top';
+      const nm = document.createElement('div');
+      nm.className = 'wa-list-name';
+      nm.textContent = title;
+      const tm = document.createElement('div');
+      tm.className = 'wa-list-time';
+      tm.textContent = last ? last.time : '';
+      top.appendChild(nm); top.appendChild(tm);
+      const bot = document.createElement('div');
+      bot.className = 'wa-list-bot';
+      const prev = document.createElement('div');
+      prev.className = 'wa-list-prev';
+      prev.textContent = last
+        ? ((last.me ? '✓✓ ' : (isGroup ? (last.senderName + ': ') : '')) + last.text)
+        : (isGroup ? 'Ketuk untuk ngobrol ramai-ramai' : 'Ketuk untuk chat pribadi (DM)');
+      bot.appendChild(prev);
+      if (th.unread > 0) {
+        const u = document.createElement('span');
+        u.className = 'wa-unread';
+        u.textContent = th.unread > 99 ? '99+' : String(th.unread);
+        bot.appendChild(u);
+      }
+      body.appendChild(top); body.appendChild(bot);
+      row.appendChild(av); row.appendChild(body);
+      row.addEventListener('click', () => openWaThread(key));
+      box.appendChild(row);
+    };
+    addRow('group', 'Grup Online RP', true, true);
+    const seen = new Set();
+    remotePeers.forEach((p, id) => {
+      seen.add('dm:' + id);
+      addRow('dm:' + id, p.name || 'Pemain', false, true);
+    });
+    Object.keys(waThreads).forEach(k => {
+      if (k !== 'group' && !seen.has(k) && waThreads[k].msgs.length) {
+        addRow(k, waThreads[k].title, false, false);
+      }
+    });
+  }
+  function showWaListView() {
+    waInListView = true;
+    const vl = document.getElementById('wa-view-list');
+    const vc = document.getElementById('wa-view-chat');
+    if (vl) vl.style.display = 'flex';
+    if (vc) vc.style.display = 'none';
+    renderWaList();
+    waUpdateBadges();
+  }
+  function openWaThread(key) {
+    waInListView = false;
+    waActiveThread = key || 'group';
+    const th = waEnsureThread(waActiveThread);
+    th.unread = 0;
+    const vl = document.getElementById('wa-view-list');
+    const vc = document.getElementById('wa-view-chat');
+    if (vl) vl.style.display = 'none';
+    if (vc) vc.style.display = 'flex';
+    renderWaThread();
+    waUpdateBadges();
+  }
+  function pushWaMessage(threadKey, msg) {
+    const key = threadKey || 'group';
+    const title = key === 'group' ? 'Grup Online RP' : (msg.senderName || 'Pemain');
+    const th = waEnsureThread(key, msg.me ? undefined : title);
+    const entry = {
+      me: !!msg.me,
+      senderId: msg.senderId || '',
+      senderName: msg.senderName || (msg.me ? state.playerName : 'Pemain'),
+      text: String(msg.text || ''),
+      time: msg.time || waTimeNow()
+    };
+    th.msgs.push(entry);
+    if (th.msgs.length > 80) th.msgs.shift();
+    const phoneOpen = document.getElementById('modal-phone')?.classList.contains('open');
+    const waVisible = document.getElementById('papp-wa')?.style.display !== 'none';
+    const viewingThis = phoneOpen && waVisible && !waInListView && waActiveThread === key;
+    if (!entry.me && !viewingThis) {
+      th.unread = (th.unread || 0) + 1;
+    }
+    if (viewingThis) {
+      const wl = document.getElementById('wa-chat-log');
+      if (wl) {
+        const emp = wl.querySelector('.wa-empty');
+        if (emp) emp.remove();
+        const tb = wl.querySelector('.wa-typing-in');
+        const el = makeWaBubbleEl(entry, key === 'group');
+        if (tb) wl.insertBefore(el, tb);
+        else wl.appendChild(el);
+        wl.scrollTop = wl.scrollHeight;
+      }
+    }
+    if (waVisible && waInListView) renderWaList();
+    waUpdateBadges();
+  }
+  document.getElementById('wa-btn-back').addEventListener('click', showWaListView);
   document.getElementById('wa-chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const inp = document.getElementById('wa-chat-input');
     const txt = (inp.value || '').trim();
     if (!txt) return;
     inp.value = '';
-    appendChat('user', state.playerName + ': ' + txt);
-    state.playerSpeech = txt;
-    state.playerSpeechTimer = 5.5;
     if (typeof setMyTyping === 'function') setMyTyping(false);
-    broadcastOnline({ type: 'chat', id: myPeerId, name: state.playerName, text: txt });
+    if (waActiveThread && waActiveThread.startsWith('dm:')) {
+      const targetId = waActiveThread.slice(3);
+      pushWaMessage(waActiveThread, { me: true, senderId: myPeerId, senderName: state.playerName, text: txt });
+      broadcastOnline({ type: 'dm', id: myPeerId, targetId, name: state.playerName, text: txt });
+    } else {
+      appendChat('user', state.playerName + ': ' + txt);
+      pushWaMessage('group', { me: true, senderId: myPeerId, senderName: state.playerName, text: txt });
+      state.playerSpeech = txt;
+      state.playerSpeechTimer = 5.5;
+      broadcastOnline({ type: 'chat', id: myPeerId, name: state.playerName, text: txt });
+    }
     sfxChat();
   });
   document.getElementById('wa-chat-input').addEventListener('input', (e) => {
@@ -5771,6 +6356,40 @@ window.addEventListener('error', function(e) {
     e.target.value = '';
   });
 
+
+  // --- CUSTOM FINGER CURL (VRM FINGER BONES) ---
+  state.fingerCurl = { l: 0, r: 0 };
+  function applyVrmFingerCurl(rig, side, curl01) {
+    if (!rig || !rig.root || curl01 <= 0.001) return;
+    if (!rig._fingerBones) {
+      const fl = [], fr = [];
+      rig.root.traverse(obj => {
+        if (!obj.isBone && obj.type !== 'Bone') return;
+        const n = (obj.name || '').toLowerCase();
+        if (/(index|middle|ring|little|pinky|thumb)/.test(n)) {
+          if (/(left|_l|l_|\.l)/.test(n)) fl.push(obj);
+          else if (/(right|_r|r_|\.r)/.test(n)) fr.push(obj);
+        }
+      });
+      rig._fingerBones = { l: fl, r: fr };
+    }
+    const list = side === 'l' ? rig._fingerBones.l : rig._fingerBones.r;
+    const ang = curl01 * 1.15;
+    list.forEach(b => { b.rotation.z = side === 'l' ? -ang : ang; });
+  }
+  const slFL = document.getElementById('sl-finger-l');
+  const slFR = document.getElementById('sl-finger-r');
+  if (slFL) slFL.addEventListener('input', () => {
+    state.fingerCurl.l = parseInt(slFL.value, 10) / 100;
+    document.getElementById('val-finger-l').textContent = slFL.value + '%';
+    applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l);
+  });
+  if (slFR) slFR.addEventListener('input', () => {
+    state.fingerCurl.r = parseInt(slFR.value, 10) / 100;
+    document.getElementById('val-finger-r').textContent = slFR.value + '%';
+    applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r);
+  });
+
   // Emote confirmation card buttons
   document.getElementById('btn-emote-accept').addEventListener('click', () => {
     document.getElementById('emote-req-card').classList.remove('show');
@@ -5811,6 +6430,7 @@ window.addEventListener('error', function(e) {
     btn.addEventListener('click', () => {
       const txt = btn.dataset.txt;
       appendChat('user', state.playerName + ': ' + txt);
+      if (typeof pushWaMessage === 'function') pushWaMessage('group', { me: true, senderId: myPeerId, senderName: state.playerName, text: txt });
       state.playerSpeech = txt;
       state.playerSpeechTimer = 5.5;
       if (typeof setMyTyping === 'function') setMyTyping(false);
@@ -6269,6 +6889,10 @@ window.addEventListener('error', function(e) {
       });
     });
 
+    if (typeof state.fingerCurl === 'object') {
+      if (state.fingerCurl.l > 0) applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l);
+      if (state.fingerCurl.r > 0) applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r);
+    }
     updateJointGizmos();
     renderer.render(scene, camera);
 
@@ -6281,34 +6905,69 @@ window.addEventListener('error', function(e) {
     }
   }
 
-  async function enterLandscape() {
-    try {
-      const el = document.documentElement;
-      if (!document.fullscreenElement && el.requestFullscreen) {
-        await el.requestFullscreen();
-      } else if (!document.fullscreenElement && el.webkitRequestFullscreen) {
-        el.webkitRequestFullscreen();
-      }
-      if (screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock('landscape');
-      }
-      showToast('↻ Mode layar horizontal aktif!');
-    } catch (_) {
-      showToast('Silakan putar HP ke posisi mendatar (landscape).');
+  function updateFullscreenBtnUI() {
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const btn = document.getElementById('btn-landscape');
+    if (btn) {
+      const lbl = btn.querySelector('.top-icon-lbl');
+      if (lbl) lbl.textContent = isFs ? 'Keluar Full' : 'Layar Penuh';
     }
+  }
+  async function enterLandscape() {
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    try {
+      if (isFs) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        showToast('Keluar dari layar penuh.');
+      } else {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+        showToast('⛶ Mode layar penuh horizontal aktif!');
+      }
+    } catch (_) {
+      showToast('Putar HP mendatar atau tekan tombol Layar Penuh.');
+    }
+    updateFullscreenBtnUI();
     setTimeout(() => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
     }, 200);
   }
+  document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenBtnUI);
   document.getElementById('btn-landscape').addEventListener('click', enterLandscape);
   document.getElementById('btn-lobby-landscape').addEventListener('click', enterLandscape);
 
+  // Scroll focused HP input into view so Android keyboard doesn't cover Send button
+  const phoneModalEl = document.getElementById('modal-phone');
+  if (phoneModalEl) {
+    phoneModalEl.querySelectorAll('input, textarea').forEach(inp => {
+      inp.addEventListener('focus', () => {
+        setTimeout(() => {
+          try { inp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+        }, 260);
+      });
+    });
+  }
+
+  let _lastOrientLand = window.innerWidth > window.innerHeight;
   const handleResize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    const isLand = window.innerWidth > window.innerHeight;
+    if (isLand && !_lastOrientLand && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+      if (window.innerHeight <= 560) {
+        showToast('↻ Layar horizontal terdeteksi — ketuk "Layar Penuh" di atas!');
+      }
+    }
+    _lastOrientLand = isLand;
   };
   window.addEventListener('resize', handleResize);
   window.addEventListener('orientationchange', () => setTimeout(handleResize, 220));
