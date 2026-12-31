@@ -2166,6 +2166,19 @@
                 <div class="wa-hdr-title" id="wa-hdr-title">Grup Online RP</div>
                 <div class="wa-hdr-sub" id="wa-typing-bar">1 online</div>
               </div>
+              <button type="button" id="wa-btn-vc" title="VC Game (Kamera Avatar)" style="margin-left:auto; width:34px; height:34px; border-radius:50%; border:0; background:rgba(16,185,129,0.22); color:#6ee7b7; font-size:15px; cursor:pointer; display:flex; align-items:center; justify-content:center;">📹</button>
+            </div>
+            <div id="wa-vc-panel" style="display:none; background:#020617; border-bottom:1px solid rgba(52,211,153,0.4); padding:6px;">
+              <div style="position:relative; width:100%; aspect-ratio:16/9; background:#0f172a; border-radius:8px; overflow:hidden; border:1px solid rgba(34,211,238,0.45);">
+                <video id="wa-vc-remote-vid" autoplay playsinline webkit-playsinline style="width:100%; height:100%; object-fit:cover; background:#000;"></video>
+                <div id="wa-vc-status" style="position:absolute; left:6px; top:6px; background:rgba(2,6,23,0.78); color:#6ee7b7; font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:999px;">Menunggu pemain lain...</div>
+                <video id="wa-vc-self-vid" autoplay playsinline webkit-playsinline muted style="position:absolute; right:5px; bottom:5px; width:28%; aspect-ratio:16/9; object-fit:cover; border-radius:5px; border:1px solid #22d3ee; background:#000;"></video>
+              </div>
+              <div style="display:flex; gap:5px; margin-top:5px;">
+                <button type="button" class="btn-primary" id="btn-vc-to-cinema" style="flex:1; padding:5px 6px; font-size:9.5px; background:linear-gradient(135deg,#0891b2,#22d3ee);">🖥️ Layar Bioskop</button>
+                <button type="button" class="btn-secondary" id="btn-vc-mute" style="width:auto; padding:5px 8px; font-size:9.5px;">🔊</button>
+                <button type="button" class="btn-secondary" id="btn-vc-hangup" style="width:auto; padding:5px 9px; font-size:9.5px; border-color:rgba(248,113,113,0.65); color:#fca5a5;">📵</button>
+              </div>
             </div>
             <div id="wa-chat-log" class="wa-wallpaper"></div>
             <form id="wa-chat-form" class="wa-input-bar">
@@ -2276,6 +2289,17 @@
         </div>
         <div id="cinema-vid-status" style="font-size:10px; color:#94a3b8; margin-top:4px;">Video .mp4/.webm diputar <b>langsung di dalam layar 3D</b> (karaktermu tetap di depan layar, tidak ketutupan!).</div>
       </div>
+      <div style="margin-top:8px; background:rgba(16,185,129,0.09); border:1px solid rgba(52,211,153,0.38); border-radius:10px; padding:8px;">
+        <div style="font-size:11px; font-weight:800; color:#6ee7b7; margin-bottom:5px;">📹 VC Game Antar Pemain (Beda Map!)</div>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <select id="sel-vc-target" style="flex:1; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:5px 7px; color:#fff; font-size:10.5px;">
+            <option value="__any__">👥 Pemain Online Terdekat</option>
+          </select>
+          <button type="button" class="btn-primary" id="btn-cinema-vc-start" style="width:auto; padding:5px 9px; font-size:10px; background:linear-gradient(135deg,#059669,#10b981);">📹 VC 3D</button>
+          <button type="button" class="btn-secondary" id="btn-cinema-vc-stop" style="width:auto; padding:5px 8px; font-size:10px; display:none; border-color:rgba(248,113,113,0.65); color:#fca5a5;">📵</button>
+        </div>
+        <div id="cinema-vc-status" style="font-size:9.5px; color:#94a3b8; margin-top:5px; line-height:1.35;">Mengirim <b>kamera avatar game</b> (tanpa kamera wajah asli) ke teman meski beda map. Tampil di <b>HP WhatsApp</b> &amp; langsung di <b>layar bioskop 3D</b> (karakter tetap di depan layar!).</div>
+      </div>
       <div style="margin-top:8px; text-align:center;">
         <a id="yt-fallback-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="display:none; color:#7dd3fc; font-size:11.5px; font-weight:700; text-decoration:underline;">↗ Jika error di iframe, buka langsung di YouTube</a>
       </div>
@@ -2351,6 +2375,7 @@
   <iframe id="yt-live-screen-frame" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 </div>
 <button type="button" id="laptop-tag-btn">💻 Laptop Bioskop</button>
+<button type="button" id="btn-cinema-interact" style="position:fixed; left:50%; top:64px; transform:translateX(-50%); z-index:18; display:none; padding:6px 12px; border-radius:999px; border:1px solid rgba(34,211,238,0.75); background:rgba(15,23,42,0.9); color:#e0f2fe; font-size:11px; font-weight:800; box-shadow:0 6px 18px rgba(0,0,0,0.45); cursor:pointer;">👆 Klik Layar (Lewati Iklan)</button>
 <div id="emote-req-card">
   <div id="emote-req-text" style="font-size:12.5px; font-weight:700; margin-bottom:10px; line-height:1.35;"></div>
   <div style="display:flex; gap:8px; justify-content:center;">
@@ -6315,6 +6340,7 @@ window.addEventListener('error', function(e) {
     } else if (msg.type === 'yt_search' && msg.query) {
       loadYoutubeSearch(msg.query, true);
       showToast('🔎 ' + msg.name + ' mencari: ' + msg.query);
+
     } else if (msg.type === 'cinema_url' && msg.url) {
       if (typeof playCinema3dUrl === 'function') playCinema3dUrl(msg.url, true);
       showToast('🎬 ' + (msg.name || 'Pemain') + ' memutar video di Layar 3D Teras!');
@@ -6808,6 +6834,10 @@ window.addEventListener('error', function(e) {
     });
     p.on('call', (call) => {
       try {
+        if (call.metadata && call.metadata.type === 'vc_game') {
+          if (typeof handleIncomingGameVcCall === 'function') handleIncomingGameVcCall(call);
+          return;
+        }
         call.answer(localMicStream || undefined);
         call.on('stream', (remStream) => attachRemoteAudio(call.peer, remStream));
         call.on('close', () => {
@@ -7313,6 +7343,211 @@ window.addEventListener('error', function(e) {
     if (!silent) showToast('🎬 Video 3D diputar & dikirim ke semua pemain!');
   }
 
+  // --- IN-GAME VIDEO CALL (VC GAME — CANVAS CAPTURE + PEERJS, WORKS ACROSS MAPS!) ---
+  let vcActiveCalls = new Map();
+  let vcLocalStream = null;
+  let vcCinemaTex = null;
+  let vcOnCinemaScreen = false;
+  let vcMuted = false;
+
+  function refreshVcTargetSelect() {
+    const sel = document.getElementById('sel-vc-target');
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = '';
+    const optAny = document.createElement('option');
+    optAny.value = '__any__';
+    optAny.textContent = remotePeers.size ? '👥 Semua Pemain Online (' + remotePeers.size + ')' : 'Belum ada pemain lain online';
+    sel.appendChild(optAny);
+    remotePeers.forEach((p, pid) => {
+      const o = document.createElement('option');
+      o.value = pid;
+      const mapLabel = (p.map === 'teras' ? 'Teras' : p.map === 'pantai' ? 'Pantai' : p.map === 'sekolah' ? 'Sekolah' : 'Jakarta');
+      o.textContent = (p.name || 'Pemain') + ' (' + mapLabel + ')';
+      sel.appendChild(o);
+    });
+    if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function getGameVcLocalStream() {
+    if (vcLocalStream && vcLocalStream.active) return vcLocalStream;
+    const cv = document.getElementById('game-canvas');
+    if (!cv || typeof cv.captureStream !== 'function') {
+      showToast('Browser ini belum mendukung VC layar game (captureStream).');
+      return null;
+    }
+    const stream = cv.captureStream(12); // Smooth & lightweight on Android!
+    if (typeof localMicStream !== 'undefined' && localMicStream) {
+      localMicStream.getAudioTracks().forEach(t => {
+        try { stream.addTrack(t.clone()); } catch (_) {}
+      });
+    }
+    vcLocalStream = stream;
+    const selfVid = document.getElementById('wa-vc-self-vid');
+    if (selfVid) { selfVid.srcObject = stream; selfVid.play().catch(() => {}); }
+    return stream;
+  }
+
+  function showVcStreamOnCinema(on) {
+    const remVid = document.getElementById('wa-vc-remote-vid');
+    if (!on) {
+      vcOnCinemaScreen = false;
+      if (vcCinemaTex) { try { vcCinemaTex.dispose(); } catch (_) {} vcCinemaTex = null; }
+      if (!window._liveYtActive && typeof cinemaNormalMat !== 'undefined') {
+        cinemaNormalMat.map = cinemaBlankTex;
+        cinemaNormalMat.needsUpdate = true;
+        cinemaScreenMesh.material = cinemaNormalMat;
+      }
+      return;
+    }
+    if (!remVid || !remVid.srcObject) {
+      showToast('Belum ada video teman yang tersambung.');
+      return;
+    }
+    if (typeof loadYoutubeCinema === 'function') loadYoutubeCinema('', true);
+    if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo(true);
+    if (vcCinemaTex) { try { vcCinemaTex.dispose(); } catch (_) {} vcCinemaTex = null; }
+    vcCinemaTex = new THREE.VideoTexture(remVid);
+    vcCinemaTex.encoding = THREE.sRGBEncoding;
+    vcCinemaTex.minFilter = THREE.LinearFilter;
+    vcCinemaTex.magFilter = THREE.LinearFilter;
+    vcCinemaTex.wrapS = THREE.ClampToEdgeWrapping;
+    vcCinemaTex.wrapT = THREE.ClampToEdgeWrapping;
+    vcCinemaTex.generateMipmaps = false;
+    cinemaNormalMat.color.setHex(0xffffff);
+    cinemaNormalMat.toneMapped = false;
+    cinemaNormalMat.map = vcCinemaTex;
+    cinemaNormalMat.needsUpdate = true;
+    cinemaScreenMesh.material = cinemaNormalMat;
+    vcOnCinemaScreen = true;
+    if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
+    showToast('📹 VC Game tampil langsung di layar bioskop 3D!');
+  }
+
+  function attachVcRemoteStream(pid, peerName, stream) {
+    const panel = document.getElementById('wa-vc-panel');
+    const remVid = document.getElementById('wa-vc-remote-vid');
+    const stWa = document.getElementById('wa-vc-status');
+    const stCin = document.getElementById('cinema-vc-status');
+    const btnStopCin = document.getElementById('btn-cinema-vc-stop');
+    if (panel) panel.style.display = 'block';
+    if (remVid) {
+      remVid.srcObject = stream;
+      remVid.muted = vcMuted;
+      remVid.play().catch(() => { remVid.muted = true; remVid.play().catch(() => {}); });
+    }
+    const label = '🟢 VC tersambung: ' + (peerName || 'Pemain');
+    if (stWa) stWa.textContent = label;
+    if (stCin) stCin.textContent = label + ' (bisa tampil di HP & layar bioskop!)';
+    if (btnStopCin) btnStopCin.style.display = 'inline-block';
+    if (vcOnCinemaScreen) showVcStreamOnCinema(true);
+  }
+
+  function stopAllGameVc(silent) {
+    vcActiveCalls.forEach(c => { try { c.close(); } catch (_) {} });
+    vcActiveCalls.clear();
+    if (vcLocalStream) {
+      vcLocalStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      vcLocalStream = null;
+    }
+    const remVid = document.getElementById('wa-vc-remote-vid');
+    const selfVid = document.getElementById('wa-vc-self-vid');
+    if (remVid) remVid.srcObject = null;
+    if (selfVid) selfVid.srcObject = null;
+    const panel = document.getElementById('wa-vc-panel');
+    if (panel) panel.style.display = 'none';
+    const btnStopCin = document.getElementById('btn-cinema-vc-stop');
+    if (btnStopCin) btnStopCin.style.display = 'none';
+    const stCin = document.getElementById('cinema-vc-status');
+    if (stCin) stCin.textContent = 'Mengirim kamera avatar game (tanpa kamera wajah asli) ke teman meski beda map. Tampil di HP WhatsApp & layar bioskop 3D.';
+    showVcStreamOnCinema(false);
+    if (!silent) showToast('📵 VC Game diakhiri.');
+  }
+
+  function ensurePeerForVc() {
+    if ((!peerObj || peerObj.destroyed) && typeof Peer === 'function') {
+      try {
+        peerObj = new Peer(myPeerId, { secure: true, config: GLOBAL_ICE_CONFIG });
+        bindPeerVoiceCalls(peerObj);
+      } catch (_) {}
+    }
+    return peerObj;
+  }
+
+  function handleIncomingGameVcCall(call) {
+    const stream = getGameVcLocalStream();
+    if (!stream) { try { call.close(); } catch (_) {} return; }
+    const callerName = (call.metadata && call.metadata.name) || (remotePeers.get(call.peer)?.name) || 'Pemain';
+    try { call.answer(stream); } catch (_) { return; }
+    call.on('stream', (remStream) => {
+      attachVcRemoteStream(call.peer, callerName, remStream);
+      showToast('📹 VC Game masuk dari ' + callerName + '! Cek HP WA atau Layar Bioskop.');
+    });
+    call.on('close', () => { vcActiveCalls.delete(call.peer); if (vcActiveCalls.size === 0) stopAllGameVc(true); });
+    vcActiveCalls.set(call.peer, call);
+  }
+
+  function startGameVc(targetPid, sendToCinema) {
+    const p = ensurePeerForVc();
+    if (!p) { showToast('Koneksi Peer belum siap, tunggu sebentar...'); return; }
+    const stream = getGameVcLocalStream();
+    if (!stream) return;
+    if (remotePeers.size === 0) {
+      const panel = document.getElementById('wa-vc-panel');
+      if (panel) panel.style.display = 'block';
+      const stWa = document.getElementById('wa-vc-status');
+      if (stWa) stWa.textContent = 'Pratinjau lokal (belum ada teman online)';
+      showToast('Belum ada pemain lain online — pratinjau kamera game aktif!');
+      return;
+    }
+    const dialOne = (pid) => {
+      if (!pid || pid === myPeerId) return;
+      const r = remotePeers.get(pid);
+      try {
+        const call = p.call(pid, stream, { metadata: { type: 'vc_game', name: state.playerName, map: state.map } });
+        if (!call) return;
+        call.on('stream', (remStream) => {
+          attachVcRemoteStream(pid, r?.name || 'Pemain', remStream);
+          if (sendToCinema) showVcStreamOnCinema(true);
+        });
+        call.on('close', () => { vcActiveCalls.delete(pid); if (vcActiveCalls.size === 0) stopAllGameVc(true); });
+        vcActiveCalls.set(pid, call);
+      } catch (_) {}
+    };
+    const panel = document.getElementById('wa-vc-panel');
+    if (panel) panel.style.display = 'block';
+    const stWa = document.getElementById('wa-vc-status');
+    if (stWa) stWa.textContent = 'Memanggil VC Game...';
+    if (sendToCinema) vcOnCinemaScreen = true;
+    if (targetPid && targetPid !== '__any__') dialOne(targetPid);
+    else remotePeers.forEach((_r, pid) => dialOne(pid));
+    showToast('📹 Memanggil VC Game (kamera avatar)...');
+  }
+
+  document.getElementById('wa-btn-vc')?.addEventListener('click', () => {
+    refreshVcTargetSelect();
+    const target = (typeof activeWaChatId !== 'undefined' && activeWaChatId && activeWaChatId !== 'group') ? activeWaChatId : '__any__';
+    startGameVc(target, false);
+  });
+  document.getElementById('btn-vc-to-cinema')?.addEventListener('click', () => {
+    showVcStreamOnCinema(true);
+  });
+  document.getElementById('btn-vc-mute')?.addEventListener('click', () => {
+    vcMuted = !vcMuted;
+    const remVid = document.getElementById('wa-vc-remote-vid');
+    if (remVid) remVid.muted = vcMuted;
+    document.getElementById('btn-vc-mute').textContent = vcMuted ? '🔇' : '🔊';
+  });
+  document.getElementById('btn-vc-hangup')?.addEventListener('click', () => stopAllGameVc(false));
+  document.getElementById('btn-cinema-vc-start')?.addEventListener('click', () => {
+    refreshVcTargetSelect();
+    const sel = document.getElementById('sel-vc-target');
+    startGameVc(sel ? sel.value : '__any__', true);
+  });
+  document.getElementById('btn-cinema-vc-stop')?.addEventListener('click', () => stopAllGameVc(false));
+  document.getElementById('btn-open-cinema')?.addEventListener('click', refreshVcTargetSelect);
+  document.getElementById('laptop-tag-btn')?.addEventListener('click', refreshVcTargetSelect);
+
   document.getElementById('btn-cinema-vid-url')?.addEventListener('click', () => {
     const url = (document.getElementById('input-cinema-vid-url')?.value || '').trim();
     if (!url) { showToast('Tempel link video .mp4 / .webm dulu!'); return; }
@@ -7321,6 +7556,33 @@ window.addEventListener('error', function(e) {
     if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
   });
 
+  window._cinemaInteractMode = false;
+  function setCinemaInteractMode(on) {
+    window._cinemaInteractMode = !!on;
+    const cv = document.getElementById('game-canvas');
+    const bi = document.getElementById('btn-cinema-interact');
+    if (cv) cv.style.pointerEvents = on ? 'none' : 'auto';
+    if (bi) {
+      if (on) {
+        bi.textContent = '🔒 Kunci & Geser Kamera';
+        bi.style.background = 'linear-gradient(135deg,#0891b2,#0284c7)';
+        bi.style.borderColor = '#67e8f9';
+        bi.style.color = '#fff';
+      } else {
+        bi.textContent = '👆 Klik Layar (Lewati Iklan)';
+        bi.style.background = 'rgba(15,23,42,0.9)';
+        bi.style.borderColor = 'rgba(34,211,238,0.75)';
+        bi.style.color = '#e0f2fe';
+      }
+    }
+  }
+  document.getElementById('btn-cinema-interact')?.addEventListener('click', () => {
+    if (typeof sfxClick === 'function') sfxClick();
+    const next = !window._cinemaInteractMode;
+    setCinemaInteractMode(next);
+    if (next) showToast('👆 Sekarang layar bioskop bisa diketuk langsung (Lewati Iklan / Play / Pause)!');
+    else showToast('🔒 Kembali ke mode geser kamera.');
+  });
   document.getElementById('laptop-tag-btn')?.addEventListener('click', () => {
     sfxClick(); openModal('modal-cinema');
   });
@@ -8422,6 +8684,10 @@ window.addEventListener('error', function(e) {
       if (typeof cinemaVideoTex !== 'undefined' && cinemaVideoTex && typeof cinemaVidEl !== 'undefined' && cinemaVidEl && cinemaVidEl.readyState >= 2) {
         cinemaVideoTex.needsUpdate = true;
       }
+      if (typeof vcCinemaTex !== 'undefined' && vcCinemaTex) {
+        const rv = document.getElementById('wa-vc-remote-vid');
+        if (rv && rv.readyState >= 2) vcCinemaTex.needsUpdate = true;
+      }
     }
     if (pantaiMapGroup.visible) {
       pOceanTex.offset.y = (t * 0.025) % 1;
@@ -8542,6 +8808,7 @@ window.addEventListener('error', function(e) {
     // Update floating Laptop Bioskop button & exact 3D matrix3d YouTube screen in Teras
     const lapBtn = document.getElementById('laptop-tag-btn');
     const liveOv = document.getElementById('cinema-live-overlay');
+    const biBtn = document.getElementById('btn-cinema-interact');
     const inLobbyNow = document.body.classList.contains('in-lobby');
     if (terasMapGroup.visible && !inLobbyNow) {
       const anyPlaying = !!(window._liveYtActive || (typeof cinemaVideoTex !== 'undefined' && cinemaVideoTex));
@@ -8575,12 +8842,15 @@ window.addEventListener('error', function(e) {
               if (H) {
                 liveOv.style.display = 'block';
                 liveOv.style.transform = `matrix3d(${H[0]},${H[3]},0,${H[6]},${H[1]},${H[4]},0,${H[7]},0,0,1,0,${H[2]},${H[5]},0,1)`;
+                if (biBtn) biBtn.style.display = 'inline-block';
                 if (cinemaScreenMesh.material !== cinemaHoleMat) {
                   cinemaScreenMesh.material = cinemaHoleMat;
                   cinemaScreenMesh.material.needsUpdate = true;
                 }
               } else {
                 liveOv.style.display = 'none';
+                if (biBtn) biBtn.style.display = 'none';
+                if (window._cinemaInteractMode) setCinemaInteractMode(false);
                 if (cinemaScreenMesh.material === cinemaHoleMat) {
                   cinemaScreenMesh.material = cinemaNormalMat;
                   cinemaScreenMesh.material.needsUpdate = true;
@@ -8590,6 +8860,8 @@ window.addEventListener('error', function(e) {
           } else { liveOv.style.display = 'none'; }
         } else {
           liveOv.style.display = 'none';
+          if (biBtn) biBtn.style.display = 'none';
+          if (window._cinemaInteractMode) setCinemaInteractMode(false);
           if (cinemaScreenMesh.material === cinemaHoleMat) {
             cinemaScreenMesh.material = cinemaNormalMat;
             cinemaScreenMesh.material.needsUpdate = true;
@@ -8612,6 +8884,8 @@ window.addEventListener('error', function(e) {
     } else {
       if (lapBtn) lapBtn.style.display = 'none';
       if (liveOv) liveOv.style.display = 'none';
+      if (biBtn) biBtn.style.display = 'none';
+      if (window._cinemaInteractMode) setCinemaInteractMode(false);
       if (cinemaScreenMesh.material === cinemaHoleMat) {
         cinemaScreenMesh.material = cinemaNormalMat;
         cinemaScreenMesh.material.needsUpdate = true;
