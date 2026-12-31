@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
@@ -345,7 +346,7 @@
     z-index: 16;
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    #br-quick-dock { right: 14px; bottom: 132px; gap: 6px; }
+    #br-quick-dock { right: 122px; bottom: 14px; gap: 6px; }
   }
   #action-cluster {
     bottom: 18px;
@@ -477,7 +478,7 @@
     display: none;
     width: min(90vw, 310px);
     background: rgba(15, 23, 42, 0.96);
-    border: 1.5px solid rgba(34, 211, 238, 0.85);
+    border: 1.5px solid rgba(34, 197, 94, 0.92);
     border-radius: 16px;
     padding: 12px 14px;
     color: #fff;
@@ -485,6 +486,63 @@
     backdrop-filter: blur(8px);
   }
   #vrm-dl-card.show { display: block; }
+  #map-loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #map-loading-overlay.show { display: flex; opacity: 1; }
+  .map-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .map-pick-card {
+    background: rgba(30, 41, 59, 0.92);
+    border: 2px solid rgba(255,255,255,0.14);
+    border-radius: 14px;
+    padding: 12px 10px;
+    color: #fff;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.15s, background 0.15s;
+  }
+  .map-pick-card:active { transform: scale(0.96); }
+  .map-pick-card.active {
+    border-color: #22d3ee;
+    background: rgba(8, 145, 178, 0.35);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+  }
+  .map-pick-icon { font-size: 28px; margin-bottom: 4px; }
+  .map-pick-name { font-size: 12.5px; font-weight: 800; }
+  .map-pick-desc { font-size: 9.8px; color: #cbd5e1; margin-top: 3px; line-height: 1.25; }
+  .map-load-icon { font-size: 46px; margin-bottom: 10px; animation: vrmLoadBounce 0.9s infinite alternate ease-in-out; }
+  @keyframes vrmLoadBounce { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+  .map-load-bar-bg {
+    width: min(80vw, 280px);
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    overflow: hidden;
+    margin: 12px 0 8px;
+  }
+  .map-load-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #06b6d4, #f472b6, #facc15);
+    transition: width 0.2s ease-out;
+  }
   .vrm-dl-top {
     display: flex;
     align-items: center;
@@ -495,9 +553,9 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 3px solid rgba(56, 189, 248, 0.25);
-    border-top-color: #22d3ee;
-    border-right-color: #f472b6;
+    border: 3px solid rgba(34, 197, 94, 0.25);
+    border-top-color: #22c55e;
+    border-right-color: #4ade80;
     animation: vrmSpin 0.85s linear infinite;
     flex-shrink: 0;
   }
@@ -523,7 +581,7 @@
     height: 100%;
     width: 0%;
     border-radius: 99px;
-    background: linear-gradient(90deg, #06b6d4, #ec4899, #22c55e);
+    background: linear-gradient(90deg, #16a34a, #22c55e, #4ade80);
     background-size: 200% 100%;
     transition: width 0.18s ease-out;
     animation: vrmBarFlow 1.4s linear infinite;
@@ -1944,7 +2002,7 @@
     <span class="top-icon-lbl">HP</span>
   </button>
   <button class="top-icon-btn" id="btn-toggle-mic" title="On/Off Mic Voice Chat">
-    <span class="top-icon-box blue" id="mic-icon-box">🔇</span>
+    <span class="top-icon-box blue" id="mic-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></span>
     <span class="top-icon-lbl" id="mic-lbl">Mic Off</span>
   </button>
 </div>
@@ -2162,14 +2220,53 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="modal-maps">
+  <div class="modal-card" style="width:min(92vw, 420px);">
+    <div class="modal-header">
+      <h2>🗺️ Pilih Map Dunia</h2>
+      <button class="close-btn" data-close="modal-maps">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="map-pick-grid" id="map-pick-grid">
+        <button type="button" class="map-pick-card" data-pick-map="jakarta">
+          <div class="map-pick-icon">🏙️</div>
+          <div class="map-pick-name">Kota Jakarta</div>
+          <div class="map-pick-desc">Bundaran HI, air mancur &amp; gedung kota</div>
+        </button>
+        <button type="button" class="map-pick-card" data-pick-map="teras">
+          <div class="map-pick-icon">🌌</div>
+          <div class="map-pick-name">Teras</div>
+          <div class="map-pick-desc">Lounge neon cyan, catur &amp; bioskop 3D</div>
+        </button>
+        <button type="button" class="map-pick-card" data-pick-map="pantai">
+          <div class="map-pick-icon">🏖️</div>
+          <div class="map-pick-name">Pantai Tropis</div>
+          <div class="map-pick-desc">Laut biru, gazebo &amp; api unggun</div>
+        </button>
+        <button type="button" class="map-pick-card" data-pick-map="sekolah">
+          <div class="map-pick-icon">🏫</div>
+          <div class="map-pick-name">Sekolah Jepang</div>
+          <div class="map-pick-desc">Jalan pulang, Kantin &amp; Lapangan Bola</div>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="map-loading-overlay">
+  <div class="map-load-icon" id="map-load-icon">🏙️</div>
+  <div id="map-load-title" style="font-size:18px; font-weight:900; letter-spacing:0.3px;">Memuat Kota Jakarta...</div>
+  <div id="map-load-sub" style="font-size:11.5px; color:#94a3b8; margin-top:4px;">Menyiapkan dunia &amp; menyambungkan pemain online...</div>
+  <div class="map-load-bar-bg"><div class="map-load-bar-fill" id="map-load-bar"></div></div>
+  <div id="map-load-pct" style="font-size:12px; font-weight:800; color:#22d3ee;">0%</div>
+</div>
 <div id="vrm-dl-card">
   <div class="vrm-dl-top">
     <div class="vrm-dl-spin" id="vrm-dl-spin"></div>
     <div style="flex:1; min-width:0;">
       <div id="vrm-dl-title" style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mengunduh skin...</div>
-      <div id="vrm-dl-status" style="font-size:10.5px; color:#7dd3fc;">Menghubungkan...</div>
+      <div id="vrm-dl-status" style="font-size:10.5px; color:#86efac;">Menghubungkan...</div>
     </div>
-    <div id="vrm-dl-pct" style="font-size:12px; font-weight:900; color:#22d3ee;">0%</div>
+    <div id="vrm-dl-pct" style="font-size:12px; font-weight:900; color:#4ade80;">0%</div>
   </div>
   <div class="vrm-dl-bar-bg"><div class="vrm-dl-bar-fill" id="vrm-dl-bar"></div></div>
   <div id="vrm-dl-actions" style="display:none; gap:6px; justify-content:flex-end; margin-top:4px;">
@@ -2462,7 +2559,7 @@
     </div>
     <div class="modal-body">
       <div class="info-box">
-        <b>Langsung Main &amp; Ketemu Online:</b> siapa pun yang membuka game ini di HP Android atau browser mana pun otomatis terhubung ke dunia yang sama — tanpa buat room atau kode server!<br>
+        <b>Online Global Tanpa Host:</b> siapa pun yang membuka game ini di HP Android, paket data, Wi-Fi, atau browser mana pun langsung terhubung ke dunia yang sama lewat server pub/sub WSS — tanpa host, tanpa room, dan tidak putus walau pemain lain keluar!<br>
         <div id="p2p-status" class="status-pill" style="margin-top:6px;">Menghubungkan online...</div>
       </div>
       <div class="field">
@@ -2773,18 +2870,41 @@ window.addEventListener('error', function(e) {
   }
   function sfxChat() { playTone(660, 0.09, 'sine', 0.04); }
 
-  const lullabyNotes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
-  let noteIdx = 0;
-  function startAmbientBgm() {
-    if (bgmInterval) clearInterval(bgmInterval);
-    bgmInterval = setInterval(() => {
-      if (!state.audioOn || !audioCtx || audioCtx.state !== 'running') return;
-      playTone(lullabyNotes[noteIdx % lullabyNotes.length], 0.9, 'sine', 0.018);
-      noteIdx++;
-    }, 1150);
+  // Background game music removed per user request.
+  // Realistic lightweight footstep SFX (adapts subtly per map surface!)
+  let _stepNoiseBuf = null;
+  let _lastWalkStepSign = 1;
+  function sfxStep(isRun) {
+    if (!state.audioOn) return;
+    try {
+      ensureAudio();
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      if (!_stepNoiseBuf) {
+        const len = Math.floor(audioCtx.sampleRate * 0.075);
+        _stepNoiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = _stepNoiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+      }
+      const src = audioCtx.createBufferSource();
+      src.buffer = _stepNoiseBuf;
+      const flt = audioCtx.createBiquadFilter();
+      const map = state.map || 'jakarta';
+      if (map === 'pantai') {
+        flt.type = 'bandpass'; flt.frequency.value = 1150 + Math.random() * 260; flt.Q.value = 1.4;
+      } else if (map === 'teras') {
+        flt.type = 'lowpass'; flt.frequency.value = 420 + Math.random() * 110;
+      } else {
+        flt.type = 'bandpass'; flt.frequency.value = 680 + Math.random() * 190; flt.Q.value = 0.9;
+      }
+      const gn = audioCtx.createGain();
+      const vol = isRun ? 0.14 : 0.095;
+      gn.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gn.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.072);
+      src.connect(flt); flt.connect(gn); gn.connect(audioCtx.destination);
+      src.start();
+    } catch (_) {}
   }
   window.addEventListener('pointerdown', () => { ensureAudio(); }, { once: true });
-  startAmbientBgm();
 
   /* =========================================================
      3. UI HELPERS (Toast, Hearts, HUD Sync)
@@ -3027,7 +3147,9 @@ window.addEventListener('error', function(e) {
 
   const MAP_META = {
     jakarta: { name: 'Kota Jakarta', short: 'Jakarta', icon: '🏙️', spawn: [0, 0, 21] },
-    teras: { name: 'Teras', short: 'Teras', icon: '🌌', spawn: [0, 0, 5.2] }
+    teras: { name: 'Teras', short: 'Teras', icon: '🌌', spawn: [0, 0, 5.2] },
+    pantai: { name: 'Pantai Tropis', short: 'Pantai', icon: '🏖️', spawn: [0, 0, 12] },
+    sekolah: { name: 'Sekolah Jepang', short: 'Sekolah', icon: '🏫', spawn: [0, 0, 8] }
   };
 
   // Dummy hidden sakuraMapGroup kept so legacy references never error
@@ -3566,11 +3688,515 @@ window.addEventListener('error', function(e) {
   tLight1.position.set(0, 4.8, 1.5); terasMapGroup.add(tLight1);
   // Single PointLight kept for fast Android WebGL shader compile
 
+  /* =========================================================
+     MAP 3: PANTAI TROPIS (HD Ringan + Tempat Kumpul)
+     ========================================================= */
+  const pantaiMapGroup = new THREE.Group();
+  pantaiMapGroup.visible = false;
+  scene.add(pantaiMapGroup);
+
+  function makeBeachSandTex() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 512, 0);
+    grd.addColorStop(0.0, '#f3d8a3');
+    grd.addColorStop(0.65, '#ebd095');
+    grd.addColorStop(0.84, '#d9b574');
+    grd.addColorStop(1.0, '#b58d52');
+    g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 6500; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512;
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,250,235,0.34)' : 'rgba(146,110,58,0.18)';
+      g.fillRect(x, y, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 6);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeOceanWaterTex() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 512, 0);
+    grd.addColorStop(0.0, '#5eead4');
+    grd.addColorStop(0.18, '#22d3ee');
+    grd.addColorStop(0.45, '#0284c7');
+    grd.addColorStop(1.0, '#0369a1');
+    g.fillStyle = grd; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 160; i++) {
+      const x = Math.random() * 512, y = Math.random() * 512;
+      const w = 18 + Math.random() * 48;
+      g.fillStyle = 'rgba(255,255,255,' + (0.08 + Math.random() * 0.14).toFixed(2) + ')';
+      g.fillRect(x, y, w, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 4);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makePalmFrondTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 96);
+    g.strokeStyle = '#3f6212'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(4, 48); g.quadraticCurveTo(130, 38, 252, 52); g.stroke();
+    for (let i = 10; i < 248; i += 9) {
+      const spread = Math.sin((i / 256) * Math.PI) * 38 + 6;
+      g.fillStyle = i % 18 === 0 ? '#4d7c0f' : '#65a30d';
+      g.beginPath(); g.moveTo(i, 46); g.quadraticCurveTo(i + 8, 46 - spread * 0.6, i + 18, 46 - spread); g.lineTo(i + 12, 46 - spread * 0.35); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(i, 48); g.quadraticCurveTo(i + 8, 48 + spread * 0.6, i + 18, 48 + spread); g.lineTo(i + 12, 48 + spread * 0.35); g.closePath(); g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Golden sandy beach plane (west/center)
+  const pSand = new THREE.Mesh(
+    new THREE.PlaneGeometry(140, 260),
+    new THREE.MeshLambertMaterial({ map: makeBeachSandTex() })
+  );
+  pSand.rotation.x = -Math.PI / 2;
+  pSand.position.set(-46, 0, 0);
+  pantaiMapGroup.add(pSand);
+
+  // Turquoise-to-deep-blue ocean plane (east)
+  const pOceanTex = makeOceanWaterTex();
+  const pOcean = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 260),
+    new THREE.MeshBasicMaterial({ map: pOceanTex })
+  );
+  pOcean.rotation.x = -Math.PI / 2;
+  pOcean.position.set(118, -0.08, 0);
+  pantaiMapGroup.add(pOcean);
+
+  // Animated gentle white shoreline foam strip
+  const pFoam = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.5, 240),
+    new THREE.MeshBasicMaterial({ color: 0xf0fdfa, transparent: true, opacity: 0.72 })
+  );
+  pFoam.rotation.x = -Math.PI / 2;
+  pFoam.position.set(22.2, 0.03, 0);
+  pantaiMapGroup.add(pFoam);
+
+  // Distant coastal green hills on the horizon (matching photo!)
+  const pHillMat = new THREE.MeshLambertMaterial({ color: 0x3b7a57 });
+  [[-38, -88, 28, 9, 18], [-8, -98, 24, 7, 15], [34, -108, 18, 4.8, 12], [-72, -72, 30, 11, 20]].forEach(([hx, hz, rx, ry, rz]) => {
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), pHillMat);
+    hill.scale.set(rx, ry, rz);
+    hill.position.set(hx, -0.5, hz);
+    pantaiMapGroup.add(hill);
+  });
+
+  // Lush coastal grass bank on the left behind palm grove
+  const pGrassMat = new THREE.MeshLambertMaterial({ color: 0x4d8b31 });
+  for (let i = 0; i < 16; i++) {
+    const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + (i % 3) * 0.65, 1), pGrassMat);
+    bush.position.set(-19 - (i % 3) * 2.4, 0.9, -36 + i * 5.2);
+    bush.scale.set(1.3, 0.75, 1.3);
+    pantaiMapGroup.add(bush);
+  }
+
+  // Leaning realistic Coconut Palm Trees (lightweight alpha-cutout feathered fronds!)
+  const palmTrunkMat = new THREE.MeshLambertMaterial({ color: 0x8b6b4a });
+  const palmFrondMat = new THREE.MeshLambertMaterial({ map: makePalmFrondTex(), alphaTest: 0.25, side: THREE.DoubleSide });
+  function addPalmTree(px, pz, h, leanAngle) {
+    const g = new THREE.Group();
+    g.position.set(px, 0, pz);
+    let cy = 0, cx = 0;
+    const segs = 5;
+    for (let s = 0; s < segs; s++) {
+      const sh = h / segs;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.18 - s * 0.022, 0.24 - s * 0.022, sh + 0.12, 6), palmTrunkMat);
+      const bend = (s + 0.5) * leanAngle;
+      seg.position.set(cx + Math.sin(bend) * (sh * 0.45), cy + sh * 0.5, 0);
+      seg.rotation.z = -bend;
+      g.add(seg);
+      cx += Math.sin(bend) * sh * 0.9;
+      cy += Math.cos(bend) * sh;
+    }
+    const crown = new THREE.Group();
+    crown.position.set(cx, cy - 0.1, 0);
+    for (let f = 0; f < 8; f++) {
+      const fr = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.55), palmFrondMat);
+      fr.position.set(1.9, 0.1, 0);
+      fr.rotation.x = Math.PI * 0.22;
+      const pivot = new THREE.Group();
+      pivot.rotation.y = (f / 8) * Math.PI * 2;
+      pivot.rotation.z = -0.22 - (f % 2) * 0.2;
+      pivot.add(fr);
+      crown.add(pivot);
+    }
+    g.add(crown);
+    pantaiMapGroup.add(g);
+  }
+  [
+    [-14, 16, 10.5, 0.14], [-16, 8, 12.2, 0.18], [-15, 0, 9.6, 0.12],
+    [-17, -10, 11.4, 0.16], [-15, -20, 10.0, 0.14], [-18, -30, 12.6, 0.20],
+    [-13, 25, 11.0, 0.15], [-21, 12, 9.2, 0.10], [-20, -5, 10.8, 0.13]
+  ].forEach(([px, pz, h, lean]) => addPalmTree(px, pz, h, lean));
+
+  // === TEMPAT KUMPUL PANTAI (Beach Lounge Gazebo + Api Unggun + Kursi Santai!) ===
+  const pDeck = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.22, 8.2), new THREE.MeshLambertMaterial({ color: 0xa16207 }));
+  pDeck.position.set(0, 0.11, 2.5);
+  pantaiMapGroup.add(pDeck);
+
+  // Wooden pergola pillars + thatched straw roof
+  const pPillarMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+  [[-4.1, -0.9], [4.1, -0.9], [-4.1, 5.9], [4.1, 5.9]].forEach(([bx, bz]) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.6, 7), pPillarMat);
+    post.position.set(bx, 1.9, bz);
+    pantaiMapGroup.add(post);
+  });
+  const pRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.3, 4), new THREE.MeshLambertMaterial({ color: 0xd9a05b }));
+  pRoof.rotation.y = Math.PI / 4;
+  pRoof.position.set(0, 4.75, 2.5);
+  pantaiMapGroup.add(pRoof);
+
+  // Warm fairy/string lights around gazebo eaves
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  for (let i = -3; i <= 3; i++) {
+    [[-4.1, 2.5 + i * 1.0], [4.1, 2.5 + i * 1.0], [i * 1.15, -0.9], [i * 1.15, 5.9]].forEach(([lx, lz]) => {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), bulbMat);
+      b.position.set(lx, 3.55, lz);
+      pantaiMapGroup.add(b);
+    });
+  }
+
+  // Central wooden gathering table + benches
+  const gTbl = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 1.8), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+  gTbl.position.set(0, 0.92, 2.5); pantaiMapGroup.add(gTbl);
+  const gLeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.72, 1.3), pPillarMat);
+  gLeg1.position.set(-1.3, 0.56, 2.5); pantaiMapGroup.add(gLeg1);
+  const gLeg2 = gLeg1.clone(); gLeg2.position.x = 1.3; pantaiMapGroup.add(gLeg2);
+  [-1.35, 1.35].forEach(bz => {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 0.55), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+    bench.position.set(0, 0.52, 2.5 + bz); pantaiMapGroup.add(bench);
+  });
+
+  // Cozy Beach Campfire Pit (Tempat Kumpul Malam/Sore)
+  const pFireGroup = new THREE.Group();
+  pFireGroup.position.set(0, 0, 10.2);
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+    rock.position.set(Math.cos(ang) * 0.78, 0.14, Math.sin(ang) * 0.78);
+    pFireGroup.add(rock);
+  }
+  const pFlame = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.15, 7), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+  pFlame.position.set(0, 0.62, 0);
+  pFireGroup.add(pFlame);
+  const pFireLight = new THREE.PointLight(0xff9f43, 1.2, 18, 1.5);
+  pFireLight.position.set(0, 1.3, 0);
+  pFireGroup.add(pFireLight);
+  pantaiMapGroup.add(pFireGroup);
+
+  // Semicircle log seats around campfire
+  [-2.1, 0, 2.1].forEach((lx, idx) => {
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 1.55, 7), new THREE.MeshLambertMaterial({ color: 0x7c4a21 }));
+    log.rotation.z = Math.PI / 2;
+    log.rotation.y = (idx - 1) * 0.65;
+    log.position.set(lx, 0.22, 12.1 - (idx === 1 ? -0.45 : 0));
+    pantaiMapGroup.add(log);
+  });
+
+  // Colorful beach umbrellas & loungers facing the turquoise sea
+  [[10.5, 4.5, 0x06b6d4], [10.5, -2.5, 0xf43f5e], [10.5, -9.5, 0xfacc15]].forEach(([ux, uz, col]) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 6), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    pole.position.set(ux, 1.45, uz); pantaiMapGroup.add(pole);
+    const umb = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.72, 8), new THREE.MeshLambertMaterial({ color: col }));
+    umb.position.set(ux, 2.9, uz); pantaiMapGroup.add(umb);
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.2, 0.75), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    chair.position.set(ux + 1.2, 0.34, uz + 0.5); pantaiMapGroup.add(chair);
+  });
+
+  /* =========================================================
+     MAP 4: SEKOLAH JEPANG (Sesuai Foto + Kantin + Lapangan Bola)
+     ========================================================= */
+  const sekolahMapGroup = new THREE.Group();
+  sekolahMapGroup.visible = false;
+  scene.add(sekolahMapGroup);
+
+  function makeLaneTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#5c5b5e'; g.fillRect(0, 0, 256, 512);
+    // Warm sunlit patches & subtle worn concrete edge
+    g.fillStyle = '#6f6c6a'; g.fillRect(16, 0, 224, 512);
+    g.fillStyle = '#cbd5e1'; g.fillRect(10, 0, 7, 512); g.fillRect(239, 0, 7, 512);
+    for (let i = 0; i < 2200; i++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.09)';
+      g.fillRect(Math.random() * 256, Math.random() * 512, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 5);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeWoodWallTex(base, line) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = line;
+    for (let y = 0; y < 256; y += 16) g.fillRect(0, y, 256, 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeSignTex(text, bg, fg) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = bg; g.fillRect(0, 0, 256, 64);
+    g.strokeStyle = '#3b2f2f'; g.lineWidth = 4; g.strokeRect(2, 2, 252, 60);
+    g.fillStyle = fg; g.font = 'bold 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(text, 128, 34);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function makeSoccerFieldTex() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = i % 2 === 0 ? '#2e7d32' : '#388e3c';
+      g.fillRect(0, i * 51.2, 512, 51.2);
+    }
+    g.strokeStyle = 'rgba(255,255,255,0.92)'; g.lineWidth = 5;
+    g.strokeRect(20, 20, 472, 472);
+    g.beginPath(); g.moveTo(20, 256); g.lineTo(492, 256); g.stroke();
+    g.beginPath(); g.arc(256, 256, 56, 0, Math.PI * 2); g.stroke();
+    g.strokeRect(146, 20, 220, 74);
+    g.strokeRect(146, 418, 220, 74);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  // Ground (warm Japanese schoolyard dirt/grass base)
+  const skGround = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 180),
+    new THREE.MeshLambertMaterial({ color: 0x6b705c })
+  );
+  skGround.rotation.x = -Math.PI / 2;
+  sekolahMapGroup.add(skGround);
+
+  // Central nostalgic lane leading straight to the school (matching photo!)
+  const skLane = new THREE.Mesh(
+    new THREE.PlaneGeometry(6.8, 48),
+    new THREE.MeshLambertMaterial({ map: makeLaneTex() })
+  );
+  skLane.rotation.x = -Math.PI / 2;
+  skLane.position.set(0, 0.02, -4);
+  sekolahMapGroup.add(skLane);
+
+  const darkWoodTex = makeWoodWallTex('#4b3f33', '#362d24');
+  const warmWoodMat = new THREE.MeshLambertMaterial({ map: makeWoodWallTex('#7a5c3e', '#5d432c') });
+  const darkWoodMat = new THREE.MeshLambertMaterial({ map: darkWoodTex });
+  const roofMat = new THREE.MeshLambertMaterial({ color: 0x2f353d });
+
+  // Classic Japanese School building at the end of the lane (z = -27)
+  const schoolBody = new THREE.Mesh(new THREE.BoxGeometry(22, 8.8, 7.2), new THREE.MeshLambertMaterial({ color: 0xd6cfc2 }));
+  schoolBody.position.set(0, 4.4, -27); sekolahMapGroup.add(schoolBody);
+  const schoolRoof = new THREE.Mesh(new THREE.BoxGeometry(23.2, 0.9, 8.2), roofMat);
+  schoolRoof.position.set(0, 9.1, -27); sekolahMapGroup.add(schoolRoof);
+  // School entrance archway & clock
+  const schDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.0, 0.3), new THREE.MeshLambertMaterial({ color: 0x2b2d42 }));
+  schDoor.position.set(0, 1.5, -23.35); sekolahMapGroup.add(schDoor);
+  const schClock = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+  schClock.position.set(0, 6.2, -23.32); sekolahMapGroup.add(schClock);
+  // Classroom windows
+  const schWinMat = new THREE.MeshBasicMaterial({ color: 0x93c5fd });
+  [-8, -5, 5, 8].forEach(wx => {
+    [3.0, 6.0].forEach(wy => {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.5), schWinMat);
+      w.position.set(wx, wy, -23.35); sekolahMapGroup.add(w);
+    });
+  });
+
+  // Left Side: Wooden Torii-style Archway & Stone Lantern (matching photo!)
+  const toriiL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 6.4, 8), warmWoodMat);
+  toriiL.position.set(-5.8, 3.2, 4.8); sekolahMapGroup.add(toriiL);
+  const toriiR = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 6.4, 8), warmWoodMat);
+  toriiR.position.set(-5.8, 3.2, 1.2); sekolahMapGroup.add(toriiR);
+  const toriiTop = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.6, 5.2), warmWoodMat);
+  toriiTop.position.set(-5.8, 6.2, 3.0); sekolahMapGroup.add(toriiTop);
+  const toriiMid = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 4.4), warmWoodMat);
+  toriiMid.position.set(-5.8, 4.9, 3.0); sekolahMapGroup.add(toriiMid);
+  // Stone lantern (tōrō)
+  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
+  [[-4.4, 5.6], [-4.4, 0.4]].forEach(([lx, lz]) => {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.4, 0.85), stoneMat);
+    base.position.set(lx, 0.7, lz); sekolahMapGroup.add(base);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.72, 0.55, 4), stoneMat);
+    cap.rotation.y = Math.PI / 4; cap.position.set(lx, 1.75, lz); sekolahMapGroup.add(cap);
+  });
+
+  // Left Side: Traditional Stationery Shop (文具)
+  const shopL = new THREE.Mesh(new THREE.BoxGeometry(7.2, 5.4, 6.2), darkWoodMat);
+  shopL.position.set(-8.6, 2.7, -5.5); sekolahMapGroup.add(shopL);
+  const shopLSign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: makeSignTex('文具', '#facc15', '#7f1d1d') }));
+  shopLSign.rotation.y = Math.PI / 2; shopLSign.position.set(-4.95, 3.2, -5.5); sekolahMapGroup.add(shopLSign);
+
+  // Right Side: 2-story Wooden Shokudō / Kantin (大衆食堂) matching photo!
+  const shoku = new THREE.Mesh(new THREE.BoxGeometry(8.2, 6.6, 8.8), darkWoodMat);
+  shoku.position.set(8.2, 3.3, -1.5); sekolahMapGroup.add(shoku);
+  const shokuRoof = new THREE.Mesh(new THREE.ConeGeometry(6.8, 2.3, 4), roofMat);
+  shokuRoof.rotation.y = Math.PI / 4; shokuRoof.position.set(8.2, 7.75, -1.5); sekolahMapGroup.add(shokuRoof);
+  const shokuSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.82), new THREE.MeshBasicMaterial({ map: makeSignTex('大衆食堂', '#f5f5f4', '#1c1917') }));
+  shokuSign.rotation.y = -Math.PI / 2; shokuSign.position.set(4.06, 3.65, -1.5); sekolahMapGroup.add(shokuSign);
+  // Navy noren curtain
+  const noren = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.05), new THREE.MeshBasicMaterial({ color: 0x1e3a5f, side: THREE.DoubleSide }));
+  noren.rotation.y = -Math.PI / 2; noren.position.set(4.05, 2.3, -1.5); sekolahMapGroup.add(noren);
+  // Green-top public phone booth & red round mailbox (exact photo details!)
+  const booth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.5, 1.1), new THREE.MeshLambertMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.72 }));
+  booth.position.set(4.9, 1.25, 4.1); sekolahMapGroup.add(booth);
+  const boothTop = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.25, 1.22), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+  boothTop.position.set(4.9, 2.6, 4.1); sekolahMapGroup.add(boothTop);
+  const mailBox = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 1.35, 10), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
+  mailBox.position.set(6.8, 0.68, 4.8); sekolahMapGroup.add(mailBox);
+
+  // Utility poles along lane
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x5c4738 });
+  [[3.8, -8], [3.8, -17], [-3.8, -12]].forEach(([px, pz]) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 9.5, 6), poleMat);
+    pole.position.set(px, 4.75, pz); sekolahMapGroup.add(pole);
+  });
+
+  // Connecting paved walkway linking central lane to Kantin & Lapangan Bola
+  const skWalk = new THREE.Mesh(new THREE.PlaneGeometry(34, 4.2), new THREE.MeshLambertMaterial({ color: 0x8b8985 }));
+  skWalk.rotation.x = -Math.PI / 2; skWalk.position.set(-1, 0.018, 11.2); sekolahMapGroup.add(skWalk);
+
+  // === KANTIN SEKOLAH RAPI (Sisi kanan, sejajar jalan) ===
+  const kX = 14.5, kZ = 15.5;
+  const kantinDeck = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.2, 9.6), new THREE.MeshLambertMaterial({ color: 0xb5b0a8 }));
+  kantinDeck.position.set(kX, 0.1, kZ); sekolahMapGroup.add(kantinDeck);
+  const kantinRoof = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.3, 10.2), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+  kantinRoof.position.set(kX, 3.65, kZ); sekolahMapGroup.add(kantinRoof);
+  [[kX - 6.2, kZ - 4.3], [kX + 6.2, kZ - 4.3], [kX - 6.2, kZ + 4.3], [kX + 6.2, kZ + 4.3]].forEach(([kx, kz]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 3.65, 6), poleMat);
+    p.position.set(kx, 1.82, kz); sekolahMapGroup.add(p);
+  });
+  const kBackWall = new THREE.Mesh(new THREE.BoxGeometry(13.0, 3.4, 0.45), new THREE.MeshLambertMaterial({ color: 0xf5efe6 }));
+  kBackWall.position.set(kX, 1.8, kZ + 4.4); sekolahMapGroup.add(kBackWall);
+  const kCounter = new THREE.Mesh(new THREE.BoxGeometry(8.8, 1.08, 1.25), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+  kCounter.position.set(kX - 0.8, 0.68, kZ + 3.1); sekolahMapGroup.add(kCounter);
+  // Japanese red vending machine beside counter
+  const vend = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.05, 0.82), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+  vend.position.set(kX + 5.1, 1.15, kZ + 3.4); sekolahMapGroup.add(vend);
+  const vendScr = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.78), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+  vendScr.rotation.y = Math.PI; vendScr.position.set(kX + 5.1, 1.5, kZ + 2.98); sekolahMapGroup.add(vendScr);
+  const kSign = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 0.86), new THREE.MeshBasicMaterial({ map: makeSignTex('KANTIN', '#dc2626', '#ffffff') }));
+  kSign.rotation.y = Math.PI; kSign.position.set(kX, 3.18, kZ - 5.12); sekolahMapGroup.add(kSign);
+  // 3 evenly spaced neat canteen picnic table-bench sets
+  [kX - 4.0, kX, kX + 4.0].forEach(tx => {
+    const tb = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.45), warmWoodMat);
+    tb.position.set(tx, 0.88, kZ - 0.8); sekolahMapGroup.add(tb);
+    [-1.08, 1.08].forEach(bz => {
+      const bn = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 0.44), warmWoodMat);
+      bn.position.set(tx, 0.5, kZ - 0.8 + bz); sekolahMapGroup.add(bn);
+    });
+  });
+
+  // === LAPANGAN BOLA RAPI (Sisi kiri-belakang, berpagar & bergawang jaring) ===
+  const sfX = -16.5, sfZ = 22.0;
+  const soccerField = new THREE.Mesh(
+    new THREE.PlaneGeometry(22, 26),
+    new THREE.MeshLambertMaterial({ map: makeSoccerFieldTex() })
+  );
+  soccerField.rotation.x = -Math.PI / 2;
+  soccerField.position.set(sfX, 0.03, sfZ);
+  sekolahMapGroup.add(soccerField);
+  // Low concrete border curb framing the field cleanly
+  const curbMat = new THREE.MeshLambertMaterial({ color: 0xcbd5e1 });
+  [
+    [sfX, sfZ - 13.3, 22.8, 0.35, 0.5],
+    [sfX, sfZ + 13.3, 22.8, 0.35, 0.5],
+    [sfX - 11.3, sfZ, 0.5, 0.35, 26.8]
+  ].forEach(([cx, cz, w, h, d]) => {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), curbMat);
+    curb.position.set(cx, h / 2, cz); sekolahMapGroup.add(curb);
+  });
+  // Sideline spectator bench
+  const sBench = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 5.2), warmWoodMat);
+  sBench.position.set(sfX + 11.8, 0.23, sfZ); sekolahMapGroup.add(sBench);
+  // 2 Soccer Goals with white mesh backing
+  const goalMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const netMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, wireframe: true, transparent: true, opacity: 0.45 });
+  [sfZ - 12.1, sfZ + 12.1].forEach((gz, gi) => {
+    const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6), goalMat);
+    postL.position.set(sfX - 3.2, 1.2, gz); sekolahMapGroup.add(postL);
+    const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6), goalMat);
+    postR.position.set(sfX + 3.2, 1.2, gz); sekolahMapGroup.add(postR);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.16, 0.16), goalMat);
+    bar.position.set(sfX, 2.4, gz); sekolahMapGroup.add(bar);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.35, 0.9), netMat);
+    net.position.set(sfX, 1.18, gz + (gi === 0 ? -0.45 : 0.45)); sekolahMapGroup.add(net);
+  });
+
+  // === RUMAH KHAS JEPANG DI SEKITAR MAP (Mengisi area kosong agar hidup & estetik!) ===
+  const jpWallMat = new THREE.MeshLambertMaterial({ color: 0xe7dfd1 });
+  const jpWinMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const jpWallFenceMat = new THREE.MeshLambertMaterial({ color: 0x9ca3af });
+  function addJapaneseHouse(hx, hz, rotY, w, d, h) {
+    const hg = new THREE.Group();
+    hg.position.set(hx, 0, hz);
+    hg.rotation.y = rotY;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), jpWallMat);
+    body.position.y = h / 2; hg.add(body);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, h * 0.36, d + 0.15), darkWoodMat);
+    trim.position.y = h * 0.18; hg.add(trim);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 2.4, 4), roofMat);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = h + 1.1; hg.add(roof);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.15), jpWinMat);
+    win.position.set(0, h * 0.66, d / 2 + 0.04); hg.add(win);
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.0), warmWoodMat);
+    door.position.set(-w * 0.24, 1.0, d / 2 + 0.04); hg.add(door);
+    const gardenWall = new THREE.Mesh(new THREE.BoxGeometry(w + 1.8, 1.15, 0.28), jpWallFenceMat);
+    gardenWall.position.set(0, 0.58, d / 2 + 1.35); hg.add(gardenWall);
+    sekolahMapGroup.add(hg);
+  }
+  [
+    [-19, -4, Math.PI / 2, 7.6, 6.2, 4.8],
+    [-20, -16, Math.PI / 2, 8.2, 6.5, 5.4],
+    [18, -14, -Math.PI / 2, 8.0, 6.4, 5.2],
+    [22, -2, -Math.PI / 2, 7.4, 6.0, 4.8],
+    [26, 22, Math.PI, 8.4, 6.4, 5.0],
+    [6, 36, Math.PI, 8.0, 6.2, 5.2],
+    [-4, 40, Math.PI, 7.6, 6.0, 4.8],
+    [-34, 18, Math.PI / 2, 8.2, 6.4, 5.4],
+    [-34, 30, Math.PI / 2, 7.8, 6.2, 4.8],
+    [20, -28, 0, 8.6, 6.5, 5.5],
+    [-20, -30, 0, 8.6, 6.5, 5.5]
+  ].forEach(([hx, hz, ry, w, d, h]) => addJapaneseHouse(hx, hz, ry, w, d, h));
+
+  // Lush Japanese green trees around school, houses & soccer field (lightweight)
+  const skTreeMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f });
+  [
+    [-11, 2], [-10, -14], [12, -16], [10, -24], [-14, -22], [18, 22],
+    [-28, 6], [-28, 38], [26, 8], [14, 29], [2, 27], [-6, 10]
+  ].forEach(([tx, tz]) => {
+    const tg = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 3.0, 6), poleMat);
+    tr.position.y = 1.5; tg.add(tr);
+    const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(2.35, 1), skTreeMat);
+    cr.position.y = 3.9; tg.add(cr);
+    tg.position.set(tx, 0, tz); sekolahMapGroup.add(tg);
+  });
+
   function applyMap(mapId, movePlayer = true) {
     const id = MAP_META[mapId] ? mapId : 'jakarta';
     state.map = id;
     jakartaMapGroup.visible = (id === 'jakarta');
     terasMapGroup.visible = (id === 'teras');
+    pantaiMapGroup.visible = (id === 'pantai');
+    sekolahMapGroup.visible = (id === 'sekolah');
     if (typeof petalSystem !== 'undefined' && petalSystem) petalSystem.visible = false;
     const lbl = document.getElementById('hud-map-lbl');
     if (lbl) lbl.textContent = MAP_META[id].short;
@@ -3584,6 +4210,18 @@ window.addEventListener('error', function(e) {
       hemiLight.color.set(0x38bdf8); hemiLight.groundColor.set(0x0b1220); hemiLight.intensity = 0.65;
       dirLight.color.set(0x7dd3fc); dirLight.intensity = 0.55;
       sunGroup.visible = false; cloudGroup.visible = false; starField.visible = false; moon.visible = false;
+    } else if (id === 'sekolah') {
+      scene.background.set(0x60a5fa);
+      scene.fog.color.set(0xbfdbfe); scene.fog.density = 0.0052;
+      hemiLight.color.set(0xe0f2fe); hemiLight.groundColor.set(0xa8a29e); hemiLight.intensity = 0.98;
+      dirLight.color.set(0xfff1d6); dirLight.intensity = 1.1;
+      sunGroup.visible = true; cloudGroup.visible = true; starField.visible = false; moon.visible = false;
+    } else if (id === 'pantai') {
+      scene.background.set(0x38bdf8);
+      scene.fog.color.set(0xbae6fd); scene.fog.density = 0.0042;
+      hemiLight.color.set(0xe0f2fe); hemiLight.groundColor.set(0xf3d8a3); hemiLight.intensity = 1.05;
+      dirLight.color.set(0xfff7ed); dirLight.intensity = 1.15;
+      sunGroup.visible = true; cloudGroup.visible = true; starField.visible = false; moon.visible = false;
     } else {
       if (typeof applyWeather === 'function') applyWeather(state.weather || 'day');
     }
@@ -4292,6 +4930,7 @@ window.addEventListener('error', function(e) {
   // Physics
   let playerVelY = 0;
   let playerGrounded = true;
+  let jumpLandTimer = 0;
   function doJump() {
     if (!playerGrounded || state.sitting) return;
     playerVelY = 6.2;
@@ -5242,16 +5881,28 @@ window.addEventListener('error', function(e) {
   let isRoomHost = false;
   let hostConn = null;
   const clientConns = new Map();
+  const MQTT_BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
+  ];
+  const MQTT_TOPIC_MSG = 'sakura-rp-indonesia/world-v1/msg';
+  const MQTT_TOPIC_SKIN = 'sakura-rp-indonesia/world-v1/skin';
+  let mqttClient = null;
+  let mqttBrokerIdx = 0;
+  let mqttConnected = false;
   const GLOBAL_WORLD_PREFIX = 'sakurarpg-global-world-v2-slot-';
   const GLOBAL_ICE_CONFIG = {
+    iceCandidatePoolSize: 4,
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
-      { urls: 'stun:stun2.l.google.com:19302' }
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
     ]
   };
   let activeWorldSlot = 1;
   let reconnectTimer = null;
+  let connectWatchdog = null;
   let isPageClosing = false;
 
   function setP2pStatus(txt, isErr = false) {
@@ -5283,12 +5934,11 @@ window.addEventListener('error', function(e) {
 
   function broadcastOnline(msg) {
     if (bc) { try { bc.postMessage(msg); } catch (_) {} }
-    if (isRoomHost) {
-      clientConns.forEach(c => {
-        if (c && c.open) { try { c.send(msg); } catch (_) {} }
-      });
-    } else if (hostConn && hostConn.open) {
-      try { hostConn.send(msg); } catch (_) {}
+    if (mqttClient && mqttConnected) {
+      try {
+        const topic = (msg && (msg.type === 'skin_meta' || msg.type === 'skin_chunk')) ? MQTT_TOPIC_SKIN : MQTT_TOPIC_MSG;
+        mqttClient.publish(topic, JSON.stringify(msg), { qos: 0 });
+      } catch (_) {}
     }
   }
 
@@ -5301,14 +5951,7 @@ window.addEventListener('error', function(e) {
       }
       return;
     }
-    // Host relays every player's message to all other connected players
-    if (isRoomHost && fromConn) {
-      clientConns.forEach(c => {
-        if (c && c.open && c !== fromConn) {
-          try { c.send(msg); } catch (_) {}
-        }
-      });
-    }
+    // Hostless mode: broker delivers every player's message to all peers directly.
     if (msg.type === 'state') {
       if (!remotePeers.has(msg.id)) {
         if (remotePeers.size >= 9) return;
@@ -5319,10 +5962,29 @@ window.addEventListener('error', function(e) {
         lbl.className = 'float-tag';
         labelsLayer.appendChild(lbl);
         remotePeers.set(msg.id, { name: msg.name, flag: msg.flag || '🌍', map: msg.map || 'jakarta', rig: r, label: lbl, x: msg.x, y: msg.y, z: msg.z, ry: msg.ry, lastSeen: performance.now() });
+        roomSkins.forEach(sk => {
+          if (sk.ownerId === msg.id && sk.data && typeof applyVrmToRemotePeer === 'function') {
+            applyVrmToRemotePeer(msg.id, sk.data, sk.name);
+          }
+        });
         renderMabarList();
         showToast((msg.flag ? msg.flag + ' ' : '') + msg.name + ' ikut masuk!');
+        // Auto-push our VRM skin silently so new players see our skin immediately without asking
+        if (currentPlayerVrm && typeof _autoPushedSkinTo !== 'undefined' && !_autoPushedSkinTo.has(msg.id)) {
+          _autoPushedSkinTo.add(msg.id);
+          setTimeout(() => { if (typeof shareMyVrmSkinNow === 'function') shareMyVrmSkinNow(true); }, 600);
+        }
       }
       const p = remotePeers.get(msg.id);
+      // Auto-download remote player's VRM skin silently (no prompt/ask needed!)
+      if (msg.hasSkin && typeof _autoPulledSkinFrom !== 'undefined' && !_autoPulledSkinFrom.has(msg.id)) {
+        let alreadyHave = false;
+        roomSkins.forEach(sk => { if (sk.ownerId === msg.id && sk.data) alreadyHave = true; });
+        if (!alreadyHave) {
+          _autoPulledSkinFrom.add(msg.id);
+          broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: msg.id });
+        }
+      }
       p.name = msg.name;
       if (msg.flag) p.flag = msg.flag;
       if (msg.map) p.map = msg.map;
@@ -5344,18 +6006,22 @@ window.addEventListener('error', function(e) {
       }
     } else if (msg.type === 'skin_meta') {
       const key = msg.skinId || (msg.id + '_' + msg.skinName);
-      roomSkins.set(key, { id: key, name: msg.skinName, owner: msg.name, ownerId: msg.id, size: msg.size || 0, data: null });
+      roomSkins.set(key, { id: key, name: msg.skinName, owner: msg.name, ownerId: msg.id, size: msg.size || 0, total: msg.total || 0, data: null });
       renderRoomSkins();
-      showToast('🧑‍🎤 ' + msg.name + ' membagikan skin: ' + msg.skinName);
+      if (pendingAutoDlPeers.has(msg.id) && typeof updateVrmDlCard === 'function') {
+        if (typeof _resetVrmDlWatchdog === 'function') _resetVrmDlWatchdog(msg.id, msg.skinName);
+        updateVrmDlCard(msg.skinName, 'Mulai mengunduh dari ' + (msg.name || 'Pemain') + '...', 16, false);
+      }
     } else if (msg.type === 'skin_chunk') {
       const entry = roomSkins.get(msg.skinId);
       if (entry) {
         if (!entry._chunks) entry._chunks = new Array(msg.total);
         entry._chunks[msg.idx] = msg.b64;
         const gotCount = entry._chunks.filter(Boolean).length;
-        const pct = Math.min(99, Math.round((gotCount / msg.total) * 100));
+        const pct = Math.min(96, 16 + Math.round((gotCount / msg.total) * 80));
         if (pendingAutoDlPeers.has(entry.ownerId) && typeof updateVrmDlCard === 'function') {
-          updateVrmDlCard(entry.name, 'Mengunduh dari ' + (entry.owner || 'Pemain') + ' (' + gotCount + '/' + msg.total + ')', pct, false);
+          if (typeof _resetVrmDlWatchdog === 'function') _resetVrmDlWatchdog(entry.ownerId, entry.name);
+          updateVrmDlCard(entry.name, 'Mengunduh cepat (' + gotCount + '/' + msg.total + ')', pct, false);
         }
         if (gotCount === msg.total) {
           try {
@@ -5366,6 +6032,9 @@ window.addEventListener('error', function(e) {
             entry._chunks = null;
             saveVrmSkin('dl_' + entry.name, entry.name, entry.data);
             renderRoomSkins();
+            if (entry.ownerId && entry.ownerId !== myPeerId && typeof applyVrmToRemotePeer === 'function') {
+              applyVrmToRemotePeer(entry.ownerId, entry.data, entry.name);
+            }
             if (pendingAutoDlPeers.has(entry.ownerId)) {
               pendingAutoDlPeers.delete(entry.ownerId);
               if (typeof finishVrmDlAndEquip === 'function') {
@@ -5384,6 +6053,10 @@ window.addEventListener('error', function(e) {
         p.typingUntil = msg.typing ? (performance.now() + 4200) : 0;
         if (typeof updateWaTypingBar === 'function') updateWaTypingBar();
       }
+    } else if (msg.type === 'mic_ready') {
+      if (micEnabled && typeof callAllConnectedPeersWithMic === 'function') callAllConnectedPeersWithMic();
+    } else if (msg.type === 'req_state') {
+      if (typeof sendMyStateNow === 'function') sendMyStateNow();
     } else if (msg.type === 'req_skin') {
       if (msg.targetId === myPeerId && currentPlayerVrm) {
         shareMyVrmSkinNow(true);
@@ -5453,10 +6126,12 @@ window.addEventListener('error', function(e) {
 
   function cleanupPeer() {
     if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    if (connectWatchdog) { clearTimeout(connectWatchdog); connectWatchdog = null; }
+    mqttConnected = false;
+    if (mqttClient) { try { mqttClient.end(true); } catch (_) {} mqttClient = null; }
     if (hostConn) { try { hostConn.close(); } catch (_) {} hostConn = null; }
     clientConns.forEach(c => { try { c.close(); } catch (_) {} });
     clientConns.clear();
-    if (peerObj) { try { peerObj.destroy(); } catch (_) {} peerObj = null; }
     isRoomHost = false;
   }
 
@@ -5464,100 +6139,88 @@ window.addEventListener('error', function(e) {
     if (isPageClosing || reconnectTimer) return;
     reconnectTimer = setTimeout(() => {
       reconnectTimer = null;
+      mqttBrokerIdx = (mqttBrokerIdx + 1) % MQTT_BROKERS.length;
       connectGlobalOnline(activeWorldSlot);
-    }, delayMs || (1400 + Math.random() * 1200));
+    }, delayMs || 1800);
   }
 
-  function connectGlobalOnline(slot = 1) {
+  function connectGlobalOnline() {
     cleanupPeer();
-    activeWorldSlot = slot;
     if (!bc && typeof BroadcastChannel === 'function') {
       bc = new BroadcastChannel('sakura_rp_global_world_v2');
       bc.onmessage = (ev) => handleIncomingRoomMsg(ev.data, null);
     }
-    if (typeof Peer !== 'function') {
-      setP2pStatus('Mode lokal (tab sama) — koneksi internet/PeerJS tidak tersedia', true);
+    if (typeof mqtt !== 'object' || typeof mqtt.connect !== 'function') {
+      setP2pStatus('Mode lokal (tab sama) — library MQTT belum termuat', true);
       return;
     }
-    const hostId = GLOBAL_WORLD_PREFIX + slot;
-    setP2pStatus('🟡 Menghubungkan ke dunia online...');
-
-    const setupClient = () => {
-      try {
-        const cPeer = new Peer({ config: GLOBAL_ICE_CONFIG });
-        peerObj = cPeer;
-        bindPeerVoiceCalls(cPeer);
-        cPeer.on('open', () => {
-          const conn = cPeer.connect(hostId, { reliable: true });
-          hostConn = conn;
-          conn.on('open', () => {
-            isRoomHost = false;
-            setP2pStatus('🟢 Online · Langsung terhubung ke semua pemain');
-            sendMyStateNow();
-            renderMabarList();
-            if (typeof callAllConnectedPeersWithMic === 'function' && micEnabled) setTimeout(callAllConnectedPeersWithMic, 500);
-          if (typeof shareMyVrmSkinNow === 'function' && currentPlayerVrm) setTimeout(() => shareMyVrmSkinNow(true), 1200);
-          });
-          conn.on('data', (data) => handleIncomingRoomMsg(data, null));
-          conn.on('close', () => {
-            setP2pStatus('🟡 Menyambung ulang otomatis...');
-            scheduleReconnect(1100 + Math.random() * 1200);
-          });
-          conn.on('error', () => {
-            setP2pStatus('🟡 Menyambung ulang otomatis...');
-            scheduleReconnect(1500 + Math.random() * 1200);
-          });
-        });
-        cPeer.on('error', () => {
-          setP2pStatus('🟡 Koneksi terganggu, mencoba lagi...', true);
-          scheduleReconnect(2200 + Math.random() * 1200);
-        });
-      } catch (_) {
-        scheduleReconnect(2500);
-      }
-    };
+    const url = MQTT_BROKERS[mqttBrokerIdx % MQTT_BROKERS.length];
+    const brokerName = url.includes('emqx') ? 'EMQX' : 'HiveMQ';
+    setP2pStatus('🟡 Menghubungkan tanpa host (' + brokerName + ')...');
 
     try {
-      const p = new Peer(hostId, { config: GLOBAL_ICE_CONFIG });
-      peerObj = p;
-      bindPeerVoiceCalls(p);
-      p.on('open', () => {
-        isRoomHost = true;
-        setP2pStatus('🟢 Online · Langsung terhubung ke semua pemain');
-        sendMyStateNow();
-        renderMabarList();
+      const client = mqtt.connect(url, {
+        clientId: 'sakura_' + myPeerId + '_' + Math.floor(Math.random() * 9999),
+        clean: true,
+        connectTimeout: 7000,
+        reconnectPeriod: 0,
+        keepalive: 25
       });
-      p.on('connection', (conn) => {
-        if (clientConns.size >= 9) {
-          conn.on('open', () => {
-            try { conn.send({ type: 'slot_full' }); } catch (_) {}
-            setTimeout(() => { try { conn.close(); } catch (_) {} }, 150);
-          });
-          return;
-        }
-        conn.on('open', () => {
-          clientConns.set(conn.peer, conn);
+      mqttClient = client;
+
+      connectWatchdog = setTimeout(() => {
+        if (mqttConnected || isPageClosing) return;
+        setP2pStatus('🔴 Server ' + brokerName + ' lambat, beralih ke cadangan...', true);
+        scheduleReconnect(600);
+      }, 7500);
+
+      client.on('connect', () => {
+        mqttConnected = true;
+        if (connectWatchdog) { clearTimeout(connectWatchdog); connectWatchdog = null; }
+        client.subscribe([MQTT_TOPIC_MSG, MQTT_TOPIC_SKIN], { qos: 0 }, () => {
+          setP2pStatus('🟢 Online · Tanpa Host (' + brokerName + ')');
           sendMyStateNow();
-          if (typeof callAllConnectedPeersWithMic === 'function' && micEnabled) setTimeout(callAllConnectedPeersWithMic, 500);
-          if (typeof shareMyVrmSkinNow === 'function' && currentPlayerVrm) setTimeout(() => shareMyVrmSkinNow(true), 1200);
-        });
-        conn.on('data', (data) => handleIncomingRoomMsg(data, conn));
-        conn.on('close', () => {
-          clientConns.delete(conn.peer);
+          broadcastOnline({ type: 'req_state', id: myPeerId });
+          renderMabarList();
+          if (typeof shareMyVrmSkinNow === 'function' && currentPlayerVrm) {
+            setTimeout(() => shareMyVrmSkinNow(true), 900);
+          }
         });
       });
-      p.on('error', (err) => {
-        if (err && err.type === 'unavailable-id') {
-          try { p.destroy(); } catch (_) {}
-          peerObj = null;
-          setupClient();
-        } else {
-          setP2pStatus('🟡 Koneksi online terganggu, mencoba lagi...', true);
-          scheduleReconnect(2200 + Math.random() * 1200);
+
+      client.on('message', (_topic, payload) => {
+        try {
+          const data = JSON.parse(payload.toString());
+          handleIncomingRoomMsg(data, null);
+        } catch (_) {}
+      });
+
+      client.on('error', () => {
+        if (!mqttConnected && !isPageClosing) {
+          setP2pStatus('🔴 Gagal ' + brokerName + ', beralih ke server cadangan...', true);
+          scheduleReconnect(1000);
+        }
+      });
+
+      client.on('close', () => {
+        if (mqttConnected && !isPageClosing) {
+          mqttConnected = false;
+          setP2pStatus('🟡 Terputus, menyambung ulang otomatis...');
+          scheduleReconnect(1400);
         }
       });
     } catch (_) {
-      scheduleReconnect(2500);
+      setP2pStatus('🔴 Gagal membuka koneksi WSS, mencoba ulang...', true);
+      scheduleReconnect(2000);
+    }
+
+    // Optional PeerJS background setup purely for voice mic calls (never blocks online world!)
+    if (!peerObj && typeof Peer === 'function') {
+      try {
+        const vp = new Peer(myPeerId, { secure: true, config: GLOBAL_ICE_CONFIG });
+        peerObj = vp;
+        bindPeerVoiceCalls(vp);
+      } catch (_) {}
     }
   }
 
@@ -5580,10 +6243,32 @@ window.addEventListener('error', function(e) {
     const box = document.getElementById('mabar-player-list');
     const myM = MAP_META[state.map] || MAP_META.jakarta;
     let html = `<div>• <b>${info.flag} ${state.playerName}</b> (Kamu · ${myM.icon} ${myM.short})</div>`;
-    remotePeers.forEach(p => {
+    remotePeers.forEach((p, pid) => {
       const pm = MAP_META[p.map || 'jakarta'] || MAP_META.jakarta;
-      html += `<div>• <b>${p.flag ? p.flag + ' ' : ''}${p.name}</b> <span style="opacity:0.75;font-size:10px;">· ${pm.icon} ${pm.short}</span></div>`;
+      html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin:3px 0;"><span>• <b>${p.flag ? p.flag + ' ' : ''}${p.name}</b> <span style="opacity:0.75;font-size:10px;">· ${pm.icon} ${pm.short}</span></span><button type="button" class="btn-secondary tp-peer-btn" data-tp-id="${pid}" style="width:auto;padding:2px 7px;font-size:10px;">📍 Samperin</button></div>`;
     });
+    if (typeof box.querySelectorAll === 'function') {
+      setTimeout(() => {
+        box.querySelectorAll('.tp-peer-btn').forEach(btn => {
+          btn.onclick = () => {
+            const p = remotePeers.get(btn.dataset.tpId);
+            if (!p) return;
+            const targetMap = p.map || 'jakarta';
+            const doTp = () => {
+              playerContainer.position.set(p.x + 1.4, p.y || 0, p.z + 1.4);
+              sendMyStateNow();
+              closeModal('modal-mabar');
+              showToast('📍 Berhasil menyamperin ' + p.name + '!');
+            };
+            if (state.map !== targetMap) {
+              showMapLoading(targetMap, () => { applyMap(targetMap, true); doTp(); });
+            } else {
+              doTp();
+            }
+          };
+        });
+      }, 0);
+    }
     if (remotePeers.size === 0) {
       html += `<div style="opacity:0.72;font-size:10.5px;margin-top:4px;">Belum ada pemain lain yang online saat ini. Siapa pun yang membuka game ini di HP Android atau browser mana pun akan langsung muncul &amp; bisa ketemu di sini!</div>`;
     }
@@ -5591,8 +6276,8 @@ window.addEventListener('error', function(e) {
   }
 
   function ensureGlobalOnline() {
-    if (!peerObj || peerObj.destroyed) {
-      connectGlobalOnline(activeWorldSlot);
+    if (!mqttClient || !mqttConnected) {
+      connectGlobalOnline();
     }
     renderMabarList();
   }
@@ -5652,6 +6337,8 @@ window.addEventListener('error', function(e) {
   });
 
   const pendingAutoDlPeers = new Set();
+  const _autoPushedSkinTo = new Set();
+  const _autoPulledSkinFrom = new Set();
   function shareMyVrmSkinNow(silent) {
     if (!currentPlayerVrm) { if (!silent) showToast('Upload skin .vrm Player dulu sebelum berbagi!'); return; }
     if (currentPlayerVrm.data.byteLength > 8 * 1024 * 1024) {
@@ -5663,21 +6350,41 @@ window.addEventListener('error', function(e) {
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     const b64 = btoa(bin);
-    const chunkSize = 48000;
+    const chunkSize = 24000;
     const total = Math.ceil(b64.length / chunkSize);
     roomSkins.set(skinId, { id: skinId, name: currentPlayerVrm.name, owner: state.playerName, ownerId: myPeerId, size: bytes.length, data: currentPlayerVrm.data.slice(0) });
     renderRoomSkins();
-    broadcastOnline({ type: 'skin_meta', id: myPeerId, name: state.playerName, skinId, skinName: currentPlayerVrm.name, size: bytes.length });
+    broadcastOnline({ type: 'skin_meta', id: myPeerId, name: state.playerName, skinId, skinName: currentPlayerVrm.name, size: bytes.length, total });
     for (let i = 0; i < total; i++) {
       const part = b64.slice(i * chunkSize, (i + 1) * chunkSize);
       setTimeout(() => {
         broadcastOnline({ type: 'skin_chunk', id: myPeerId, skinId, idx: i, total, b64: part });
-      }, i * 35);
+      }, 25 + i * 18);
     }
     if (!silent) showToast('📤 Skin "' + currentPlayerVrm.name + '" dibagikan ke semua pemain!');
   }
   let _lastDlVrm = null;
   let _vrmDlHideTimer = null;
+  let _vrmDlWatchdog = null;
+  const _vrmDlRetries = new Map();
+  function _resetVrmDlWatchdog(peerId, skinName) {
+    if (_vrmDlWatchdog) { clearTimeout(_vrmDlWatchdog); _vrmDlWatchdog = null; }
+    _vrmDlWatchdog = setTimeout(() => {
+      if (!pendingAutoDlPeers.has(peerId)) return;
+      const tries = _vrmDlRetries.get(peerId) || 0;
+      if (tries < 2) {
+        _vrmDlRetries.set(peerId, tries + 1);
+        updateVrmDlCard(skinName, 'Mempercepat unduhan (' + (tries + 1) + ')...', 14 + tries * 6, false);
+        broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: peerId });
+        _resetVrmDlWatchdog(peerId, skinName);
+      } else {
+        pendingAutoDlPeers.delete(peerId);
+        updateVrmDlCard(skinName, 'Gagal: pastikan pemilik skin masih online & <= 8 MB', 0, true);
+        const sp = document.getElementById('vrm-dl-spin');
+        if (sp) sp.textContent = '!';
+      }
+    }, 5500);
+  }
   function updateVrmDlCard(name, statusTxt, pct, isDone) {
     const card = document.getElementById('vrm-dl-card');
     if (!card) return;
@@ -5702,6 +6409,7 @@ window.addEventListener('error', function(e) {
   }
   function finishVrmDlAndEquip(name, buffer) {
     if (!buffer) return;
+    if (_vrmDlWatchdog) { clearTimeout(_vrmDlWatchdog); _vrmDlWatchdog = null; }
     _lastDlVrm = { name: name || 'skin.vrm', data: buffer.slice(0) };
     updateVrmDlCard(name, 'Memasang skin ke karaktermu...', 96, false);
     setTimeout(() => {
@@ -5723,6 +6431,7 @@ window.addEventListener('error', function(e) {
     if (_lastDlVrm) triggerDownloadVrm(_lastDlVrm.name, _lastDlVrm.data);
   });
   if (_btnDlClose) _btnDlClose.addEventListener('click', () => {
+    if (_vrmDlWatchdog) { clearTimeout(_vrmDlWatchdog); _vrmDlWatchdog = null; }
     document.getElementById('vrm-dl-card')?.classList.remove('show');
   });
 
@@ -5743,8 +6452,10 @@ window.addEventListener('error', function(e) {
       return;
     }
     pendingAutoDlPeers.add(peerId);
-    updateVrmDlCard(skinName || 'skin.vrm', 'Meminta skin dari pemain...', 8, false);
+    _vrmDlRetries.set(peerId, 0);
+    updateVrmDlCard(skinName || 'skin.vrm', 'Menarik skin cepat...', 12, false);
     broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: peerId });
+    _resetVrmDlWatchdog(peerId, skinName || 'skin.vrm');
   }
   document.getElementById('btn-share-my-skin').addEventListener('click', () => shareMyVrmSkinNow(false));
 
@@ -5812,6 +6523,10 @@ window.addEventListener('error', function(e) {
       aud.setAttribute('playsinline', '');
       box.appendChild(aud);
     }
+    aud.setAttribute('playsinline', '');
+    aud.autoplay = true;
+    aud.muted = false;
+    aud.volume = 1.0;
     aud.srcObject = stream;
     activeAudioEls.set(peerId, aud);
     aud.play().catch(() => {});
@@ -5839,27 +6554,33 @@ window.addEventListener('error', function(e) {
     });
   }
   function callAllConnectedPeersWithMic() {
-    if (!peerObj || !localMicStream) return;
-    clientConns.forEach((c, pid) => {
-      if (!mediaCalls.has(pid)) {
-        try {
-          const call = peerObj.call(pid, localMicStream);
-          if (call) {
-            call.on('stream', (remStream) => attachRemoteAudio(pid, remStream));
-            mediaCalls.set(pid, call);
-          }
-        } catch (_) {}
-      }
-    });
-    if (hostConn && hostConn.peer && !mediaCalls.has(hostConn.peer)) {
+    if (!localMicStream) return;
+    if ((!peerObj || peerObj.destroyed) && typeof Peer === 'function') {
       try {
-        const call = peerObj.call(hostConn.peer, localMicStream);
-        if (call) {
-          call.on('stream', (remStream) => attachRemoteAudio(hostConn.peer, remStream));
-          mediaCalls.set(hostConn.peer, call);
-        }
+        peerObj = new Peer(myPeerId, { secure: true, config: GLOBAL_ICE_CONFIG });
+        bindPeerVoiceCalls(peerObj);
       } catch (_) {}
     }
+    if (!peerObj) return;
+    const dialPeer = (pid) => {
+      if (!pid || pid === myPeerId || mediaCalls.has(pid)) return;
+      try {
+        const call = peerObj.call(pid, localMicStream);
+        if (call) {
+          call.on('stream', (remStream) => attachRemoteAudio(pid, remStream));
+          call.on('close', () => {
+            const aud = document.getElementById('aud_' + pid);
+            if (aud) aud.remove();
+            activeAudioEls.delete(pid);
+            mediaCalls.delete(pid);
+            updateMicVoiceCount();
+          });
+          mediaCalls.set(pid, call);
+        }
+      } catch (_) {}
+    };
+    // Call ALL online players from hostless MQTT remotePeers map!
+    remotePeers.forEach((_p, pid) => dialPeer(pid));
   }
   async function toggleMic() {
     const icn = document.getElementById('mic-icon-box');
@@ -5867,7 +6588,7 @@ window.addEventListener('error', function(e) {
     if (micEnabled) {
       micEnabled = false;
       if (localMicStream) localMicStream.getAudioTracks().forEach(tr => { tr.enabled = false; });
-      if (icn) { icn.textContent = '🔇'; icn.classList.remove('mic-on'); }
+      if (icn) { icn.classList.remove('mic-on'); icn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>'; }
       updateMicVoiceCount();
       showToast('🔇 Mic dimatikan.');
       return;
@@ -5883,10 +6604,11 @@ window.addEventListener('error', function(e) {
         localMicStream.getAudioTracks().forEach(tr => { tr.enabled = true; });
       }
       micEnabled = true;
-      if (icn) { icn.textContent = '🎤'; icn.classList.add('mic-on'); }
+      if (icn) { icn.classList.add('mic-on'); icn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path fill="none" d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>'; }
+      if (typeof broadcastOnline === 'function') broadcastOnline({ type: 'mic_ready', id: myPeerId });
       callAllConnectedPeersWithMic();
       updateMicVoiceCount();
-      showToast('🎤 Mic aktif! Suaramu terdengar ke pemain online.');
+      showToast('🎙️ Mic aktif! Suaramu terdengar ke pemain online.');
     } catch (_) {
       showToast('Izin mikrofon ditolak atau tidak tersedia.');
     }
@@ -6222,12 +6944,128 @@ window.addEventListener('error', function(e) {
   });
 
   // Map switcher (Jakarta <-> Teras)
-  function toggleMapJakartaTeras() {
-    const next = state.map === 'teras' ? 'jakarta' : 'teras';
-    applyMap(next, true);
-    sfxClick();
-    showToast('Pindah ke ' + MAP_META[next].icon + ' ' + MAP_META[next].name + '!');
+  // --- MAP LOADING TRANSITION SCREEN ---
+  function showMapLoading(mapId, onReady) {
+    const ov = document.getElementById('map-loading-overlay');
+    const ic = document.getElementById('map-load-icon');
+    const ti = document.getElementById('map-load-title');
+    const br = document.getElementById('map-load-bar');
+    const pc = document.getElementById('map-load-pct');
+    const meta = MAP_META[mapId] || MAP_META.jakarta;
+    if (!ov) { if (onReady) onReady(); return; }
+    if (ic) ic.textContent = meta.icon || '🏙️';
+    if (ti) ti.textContent = 'Memuat ' + (meta.name || 'Map') + '...';
+    if (br) br.style.width = '12%';
+    if (pc) pc.textContent = '12%';
+    ov.classList.add('show');
+    let p = 12;
+    const tmr = setInterval(() => {
+      p = Math.min(100, p + 22);
+      if (br) br.style.width = p + '%';
+      if (pc) pc.textContent = p + '%';
+      if (p === 56 && onReady) { try { onReady(); } catch (_) {} }
+      if (p >= 100) {
+        clearInterval(tmr);
+        setTimeout(() => ov.classList.remove('show'), 180);
+      }
+    }, 150);
   }
+
+  // --- AUTO-APPLY REMOTE PLAYER'S OWN VRM SKIN DIRECTLY ONTO THEIR 3D AVATAR ---
+  const _appliedRemoteVrm = new Set();
+  function applyVrmToRemotePeer(peerId, buffer, name) {
+    const p = remotePeers.get(peerId);
+    if (!p || !buffer || typeof THREE.GLTFLoader !== 'function') return;
+    const sig = peerId + '_' + (name || '') + '_' + buffer.byteLength;
+    if (_appliedRemoteVrm.has(sig) && p.rig && p.rig.isVrm) return;
+    _appliedRemoteVrm.add(sig);
+    try {
+      const loader = new THREE.GLTFLoader();
+      loader.parse(buffer.slice(0), '', (gltf) => {
+        const curPeer = remotePeers.get(peerId);
+        if (!curPeer) return;
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        if (sz.y > 0.05) {
+          const sc = 1.62 / sz.y;
+          model.scale.setScalar(sc);
+          const b2 = new THREE.Box3().setFromObject(model);
+          model.position.y -= b2.min.y;
+        }
+        const normName = (n) => (n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        const boneRefs = {};
+        const restQuats = {};
+        model.traverse(o => {
+          if (o.isBone || o.type === 'Object3D') {
+            const nn = normName(o.name);
+            if (!boneRefs.head && /^head$/.test(nn)) boneRefs.head = o;
+            if (!boneRefs.torso && /^(upperchest|chest|spine|hips)$/.test(nn)) boneRefs.torso = o;
+            if (!boneRefs.leftArm && /^(leftupperarm|lupperarm)$/.test(nn)) boneRefs.leftArm = o;
+            if (!boneRefs.rightArm && /^(rightupperarm|rupperarm)$/.test(nn)) boneRefs.rightArm = o;
+            if (!boneRefs.leftLeg && /^(leftupperleg|lupperleg)$/.test(nn)) boneRefs.leftLeg = o;
+            if (!boneRefs.rightLeg && /^(rightupperleg|rupperleg)$/.test(nn)) boneRefs.rightLeg = o;
+          }
+        });
+        Object.keys(boneRefs).forEach(k => { if (boneRefs[k]) restQuats[k] = boneRefs[k].quaternion.clone(); });
+        const root = new THREE.Group();
+        root.add(model);
+        if (curPeer.rig && curPeer.rig.root) {
+          root.position.copy(curPeer.rig.root.position);
+          root.rotation.copy(curPeer.rig.root.rotation);
+          scene.remove(curPeer.rig.root);
+        }
+        scene.add(root);
+        curPeer.rig = {
+          root, isVrm: true, restQuats, legFwdSign: 1, springHair: [], springTail: [],
+          head: boneRefs.head || null, torso: boneRefs.torso || null,
+          leftArm: boneRefs.leftArm || null, rightArm: boneRefs.rightArm || null,
+          leftLeg: boneRefs.leftLeg || null, rightLeg: boneRefs.rightLeg || null
+        };
+        curPeer.hasSkin = true;
+        showToast('✨ Skin "' + (name || 'VRM') + '" tampil di ' + (curPeer.name || 'pemain') + '!');
+      }, () => {});
+    } catch (_) {}
+  }
+
+  // Heartbeat discovery & ghost-player cleanup (hostless MQTT)
+  setInterval(() => {
+    if (mqttConnected && !document.body.classList.contains('in-lobby')) {
+      sendMyStateNow();
+    }
+    const now = performance.now();
+    let changed = false;
+    remotePeers.forEach((p, pid) => {
+      if (now - (p.lastSeen || 0) > 15000) {
+        if (p.rig && p.rig.root) scene.remove(p.rig.root);
+        if (p.label) p.label.remove();
+        remotePeers.delete(pid);
+        changed = true;
+      }
+    });
+    if (changed) renderMabarList();
+  }, 3200);
+
+  function openMapMenu() {
+    sfxClick();
+    document.querySelectorAll('.map-pick-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.pickMap === state.map);
+    });
+    openModal('modal-maps');
+  }
+  document.querySelectorAll('.map-pick-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const target = card.dataset.pickMap;
+      closeModal('modal-maps');
+      if (!target || !MAP_META[target] || target === state.map) return;
+      sfxClick();
+      showMapLoading(target, () => {
+        applyMap(target, true);
+        showToast('Pindah ke ' + MAP_META[target].icon + ' ' + MAP_META[target].name + '!');
+      });
+    });
+  });
+  function toggleMapJakartaTeras() { openMapMenu(); }
   document.getElementById('btn-switch-map').addEventListener('click', toggleMapJakartaTeras);
   document.getElementById('btn-lobby-map').addEventListener('click', toggleMapJakartaTeras);
 
@@ -6698,6 +7536,12 @@ window.addEventListener('error', function(e) {
       sfxChat();
     });
   });
+  window.addEventListener('online', () => {
+    if (!isPageClosing && !mqttConnected) connectGlobalOnline();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !isPageClosing && !mqttConnected) connectGlobalOnline();
+  });
   window.addEventListener('beforeunload', () => {
     isPageClosing = true;
     broadcastOnline({ type: 'leave', id: myPeerId }); cleanupPeer();
@@ -6778,8 +7622,10 @@ window.addEventListener('error', function(e) {
         playerContainer.position.y = 0;
         playerVelY = 0;
         playerGrounded = true;
+        jumpLandTimer = 0.28;
       }
     }
+    if (jumpLandTimer > 0) jumpLandTimer = Math.max(0, jumpLandTimer - dt);
 
     // NPC AI: Smooth hold-hands side-walk OR gentle gaze
     const dx = playerContainer.position.x - npcContainer.position.x;
@@ -6856,8 +7702,8 @@ window.addEventListener('error', function(e) {
     if (!playerRig.isVrm) playerRig.torso.position.y = 0.92 + breathe;
     if (!npcRig.isVrm) npcRig.torso.position.y = 0.92 + Math.sin(t * 2.2 + 1) * 0.022;
     if (!moving && !state.interaction) {
-      addCharSpaceArmSwing(playerRig, 'leftArm', armIdleSw * 0.85, 0.08 + Math.abs(shoulderWave));
-      addCharSpaceArmSwing(playerRig, 'rightArm', -armIdleSw * 0.85, -0.08 - Math.abs(shoulderWave));
+      addCharSpaceArmSwing(playerRig, 'leftArm', armIdleSw * 0.45, 0.025 + Math.abs(shoulderWave) * 0.25);
+      addCharSpaceArmSwing(playerRig, 'rightArm', -armIdleSw * 0.45, -0.025 - Math.abs(shoulderWave) * 0.25);
       addBoneRot(playerRig, 'head', Math.sin(t * 1.2) * 0.045, Math.sin(t * 0.72) * 0.07, Math.sin(t * 0.9) * 0.02);
       addBoneRot(playerRig, 'torso', Math.sin(t * 2.2) * 0.024, Math.sin(t * 0.8) * 0.025, 0);
     }
@@ -6886,6 +7732,10 @@ window.addEventListener('error', function(e) {
       const sLag = Math.sin(phLag);
       const s2 = Math.sin(ph * 2); // double-frequency hip bob!
       const b = walkBlend;
+      if (playerGrounded && b > 0.35 && ((s >= 0 && _lastWalkStepSign < 0) || (s < 0 && _lastWalkStepSign >= 0))) {
+        sfxStep(runAmt > 0.35);
+      }
+      _lastWalkStepSign = s >= 0 ? 1 : -1;
 
       // 1) Legs in character space (accurate heel-strike & push-off stride)
       const legAmp = (0.52 + runAmt * 0.34) * b;
@@ -6909,14 +7759,14 @@ window.addEventListener('error', function(e) {
       addCharSpaceArmSwing(playerRig, 'leftFoot', -legSign * (-c * footAmp * 0.7 - lPass * 0.18), 0);
       addCharSpaceArmSwing(playerRig, 'rightFoot', -legSign * (c * footAmp * 0.7 - rPass * 0.18), 0);
 
-      // 4) Opposite Natural Arm Swing with Delayed Elbow Whip (TRUE human gait!)
-      const armAmp = (0.68 + runAmt * 0.34) * b;
-      const armFlare = (0.11 + runAmt * 0.06) * b + Math.abs(c) * 0.045 * b;
+      // 4) Realistic Human Walk Arm Swing (arms close to body, natural forward/back swing!)
+      const armAmp = (0.46 + runAmt * 0.34) * b;
+      const armFlare = (0.02 + runAmt * 0.025) * b;
       addCharSpaceArmSwing(playerRig, 'leftArm', -s * armAmp, armFlare);
       addCharSpaceArmSwing(playerRig, 'rightArm', s * armAmp, -armFlare);
-      const elbBase = (0.22 + runAmt * 0.48) * b;
-      const lElbWhip = Math.max(0, -sLag) * (0.34 + runAmt * 0.25) * b;
-      const rElbWhip = Math.max(0, sLag) * (0.34 + runAmt * 0.25) * b;
+      const elbBase = (0.16 + runAmt * 0.38) * b;
+      const lElbWhip = Math.max(0, -sLag) * (0.24 + runAmt * 0.2) * b;
+      const rElbWhip = Math.max(0, sLag) * (0.24 + runAmt * 0.2) * b;
       addCharSpaceArmSwing(playerRig, 'leftElbow', -(elbBase + lElbWhip), 0);
       addCharSpaceArmSwing(playerRig, 'rightElbow', -(elbBase + rElbWhip), 0);
 
@@ -6966,10 +7816,10 @@ window.addEventListener('error', function(e) {
     prevPlayerYaw = playerContainer.rotation.y;
     const pSpd = Math.min(1.4, speed / 4.2);
     const turnForce = Math.max(-0.45, Math.min(0.45, yawDelta * 9));
-    const targetLx = pSpd * 0.14 - turnForce * 0.3;
-    const targetRx = pSpd * 0.14 + turnForce * 0.3;
-    const targetLz = 0.05 + pSpd * 0.14 + Math.max(0, -turnForce) * 0.25;
-    const targetRz = -0.05 - pSpd * 0.14 - Math.max(0, turnForce) * 0.25;
+    const targetLx = pSpd * 0.04 - turnForce * 0.08;
+    const targetRx = pSpd * 0.04 + turnForce * 0.08;
+    const targetLz = 0.015 + Math.max(0, -turnForce) * 0.04;
+    const targetRz = -0.015 - Math.max(0, turnForce) * 0.04;
     const kArm = 26, dArm = 0.86;
     armPhys.vlx = (armPhys.vlx + (targetLx - armPhys.lx) * kArm * dt) * dArm;
     armPhys.vrx = (armPhys.vrx + (targetRx - armPhys.rx) * kArm * dt) * dArm;
@@ -6980,6 +7830,58 @@ window.addEventListener('error', function(e) {
     if (!state.interaction) {
       addCharSpaceArmSwing(playerRig, 'leftArm', armPhys.lx, armPhys.lz);
       addCharSpaceArmSwing(playerRig, 'rightArm', armPhys.rx, armPhys.rz);
+    }
+
+    // Realistic Human Jump & Soft Landing Animation
+    if (!state.sitting && !state.interaction) {
+      const jSign = playerRig.isVrm ? (playerRig.legFwdSign || 1) : -1;
+      if (!playerGrounded) {
+        if (playerVelY > 1.2) {
+          // Push-off rise: slight knee stagger, arms sweep up/forward naturally
+          const rAmt = Math.min(1, playerVelY / 6.2);
+          addCharSpaceArmSwing(playerRig, 'leftLeg', -jSign * (0.28 + rAmt * 0.22), 0.02);
+          addCharSpaceArmSwing(playerRig, 'rightLeg', jSign * (0.12 * rAmt), -0.02);
+          addCharSpaceArmSwing(playerRig, 'leftKnee', jSign * (0.52 + rAmt * 0.25), 0);
+          addCharSpaceArmSwing(playerRig, 'rightKnee', jSign * (0.28 + rAmt * 0.14), 0);
+          addCharSpaceArmSwing(playerRig, 'leftArm', -0.78 * rAmt, 0.12);
+          addCharSpaceArmSwing(playerRig, 'rightArm', -0.78 * rAmt, -0.12);
+          addCharSpaceArmSwing(playerRig, 'leftElbow', -0.32, 0);
+          addCharSpaceArmSwing(playerRig, 'rightElbow', -0.32, 0);
+          addBoneRot(playerRig, 'torso', 0.12 * rAmt, 0, 0);
+          addBoneRot(playerRig, 'head', -0.08 * rAmt, 0, 0);
+        } else if (playerVelY > -1.5) {
+          // Apex hang: both knees tuck slightly, arms balance
+          addCharSpaceArmSwing(playerRig, 'leftLeg', -jSign * 0.36, 0.02);
+          addCharSpaceArmSwing(playerRig, 'rightLeg', -jSign * 0.24, -0.02);
+          addCharSpaceArmSwing(playerRig, 'leftKnee', jSign * 0.62, 0);
+          addCharSpaceArmSwing(playerRig, 'rightKnee', jSign * 0.48, 0);
+          addCharSpaceArmSwing(playerRig, 'leftArm', -0.35, 0.22);
+          addCharSpaceArmSwing(playerRig, 'rightArm', -0.35, -0.22);
+          addBoneRot(playerRig, 'torso', 0.06, 0, 0);
+        } else {
+          // Descent: legs reach forward to meet ground, arms balance gently out
+          const fAmt = Math.min(1, (-playerVelY - 1.5) / 5.5);
+          addCharSpaceArmSwing(playerRig, 'leftLeg', -jSign * (0.18 + 0.12 * fAmt), 0.02);
+          addCharSpaceArmSwing(playerRig, 'rightLeg', -jSign * (0.14 + 0.10 * fAmt), -0.02);
+          addCharSpaceArmSwing(playerRig, 'leftKnee', jSign * (0.28 + 0.16 * fAmt), 0);
+          addCharSpaceArmSwing(playerRig, 'rightKnee', jSign * (0.24 + 0.14 * fAmt), 0);
+          addCharSpaceArmSwing(playerRig, 'leftArm', -0.18, 0.28 * fAmt);
+          addCharSpaceArmSwing(playerRig, 'rightArm', -0.18, -0.28 * fAmt);
+          addBoneRot(playerRig, 'torso', -0.04, 0, 0);
+        }
+      } else if (jumpLandTimer > 0) {
+        // Soft human landing recovery cushion
+        const env = Math.sin((jumpLandTimer / 0.28) * Math.PI);
+        addCharSpaceArmSwing(playerRig, 'leftLeg', -jSign * (0.32 * env), 0.02);
+        addCharSpaceArmSwing(playerRig, 'rightLeg', -jSign * (0.32 * env), -0.02);
+        addCharSpaceArmSwing(playerRig, 'leftKnee', jSign * (0.58 * env), 0);
+        addCharSpaceArmSwing(playerRig, 'rightKnee', jSign * (0.58 * env), 0);
+        addCharSpaceArmSwing(playerRig, 'leftArm', -0.22 * env, 0.08 * env);
+        addCharSpaceArmSwing(playerRig, 'rightArm', -0.22 * env, -0.08 * env);
+        addBoneRot(playerRig, 'torso', 0.16 * env, 0, 0);
+        if (playerRig.isVrm) playerRig.root.position.y -= 0.12 * env;
+        else if (playerRig.torso) playerRig.torso.position.y -= 0.12 * env;
+      }
     }
 
     if (state.sitting) {
@@ -7049,6 +7951,12 @@ window.addEventListener('error', function(e) {
 
     // Animate falling sakura petals
     if (terasMapGroup.visible) { terasOrbs.forEach((og, i) => { og.rotation.y += dt * (0.45 + i * 0.15); og.rotation.x += dt * 0.2; }); }
+    if (pantaiMapGroup.visible) {
+      pOceanTex.offset.y = (t * 0.025) % 1;
+      pFoam.position.x = 22.0 + Math.sin(t * 1.15) * 0.9;
+      pFoam.material.opacity = 0.56 + Math.sin(t * 1.15) * 0.18;
+      pFlame.scale.set(1 + Math.sin(t * 9) * 0.08, 1 + Math.cos(t * 12) * 0.14, 1 + Math.sin(t * 8) * 0.08);
+    }
     if (petalSystem && petalSystem.visible) {
       const attr = petalSystem.geometry.attributes.position;
       for (let i = 0; i < attr.count; i++) {
@@ -7196,9 +8104,11 @@ window.addEventListener('error', function(e) {
         _cullItems.push({ obj, mapKey, radius, maxDist: mapKey === 'teras' ? 42 : 165 });
       });
     };
-    const skipSet = new Set([jktGround, terasFloor, terasCeiling, tBackWall, tFrontWall, tLeftWall, tRightWall, cinemaFrame, cinemaBezel, cinemaScreenMesh]);
+    const skipSet = new Set([jktGround, terasFloor, terasCeiling, tBackWall, tFrontWall, tLeftWall, tRightWall, cinemaFrame, cinemaBezel, cinemaScreenMesh, pSand, pOcean, pFoam, skGround, skLane, soccerField]);
     registerGroup(jakartaMapGroup, 'jakarta', skipSet);
     registerGroup(terasMapGroup, 'teras', skipSet);
+    registerGroup(pantaiMapGroup, 'pantai', skipSet);
+    registerGroup(sekolahMapGroup, 'sekolah', skipSet);
   }
 
   function updateCameraBehindCulling() {
@@ -7423,7 +8333,11 @@ window.addEventListener('error', function(e) {
   document.getElementById('btn-lobby-profile').addEventListener('click', () => { renderKtpUI(); openModal('modal-ktp'); });
   document.getElementById('btn-lobby-ktp').addEventListener('click', () => { renderKtpUI(); openModal('modal-ktp'); });
   document.getElementById('btn-play-game').addEventListener('click', () => {
-    document.body.classList.remove('in-lobby');
+    showMapLoading(state.map || 'jakarta', () => {
+      document.body.classList.remove('in-lobby');
+      sendMyStateNow();
+    });
+    if (typeof broadcastOnline === 'function') broadcastOnline({ type: 'req_state', id: myPeerId });
     document.getElementById('lobby-screen').classList.add('hidden');
     ensureGlobalOnline();
     sendMyStateNow();
