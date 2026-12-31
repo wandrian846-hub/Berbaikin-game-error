@@ -37,11 +37,14 @@
 
   #game-canvas {
     position: fixed;
+    position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
     display: block;
     touch-action: none;
+    z-index: 2;
+    background: transparent;
   }
 
   /* Soft vignette / cinematic overlay */
@@ -51,7 +54,7 @@
     pointer-events: none;
     background: radial-gradient(circle at center, transparent 58%, rgba(8, 12, 30, 0.48) 100%);
     transition: background 0.5s ease;
-    z-index: 2;
+    z-index: 3;
   }
   #vignette.romantic {
     background: radial-gradient(circle at center, rgba(255, 130, 175, 0.08) 40%, rgba(120, 28, 72, 0.42) 100%);
@@ -493,13 +496,20 @@
   #vrm-dl-card.show { display: block; }
   #cinema-live-overlay {
     position: fixed;
-    z-index: 4;
+    left: 0;
+    top: 0;
+    width: 960px;
+    height: 411px;
+    z-index: 1;
     display: none;
     overflow: hidden;
-    border-radius: 2px;
+    border-radius: 0;
     border: 0;
     background: #000;
-    box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+    transform-origin: 0 0;
+    will-change: transform;
+    backface-visibility: hidden;
+    pointer-events: auto;
   }
   #cinema-live-overlay iframe {
     width: 100%;
@@ -508,6 +518,7 @@
     display: block;
   }
   #cinema-live-bar {
+    display: none !important;
     position: absolute;
     top: 4px;
     right: 6px;
@@ -655,7 +666,7 @@
     width: min(92vw, 344px);
     height: min(86dvh, 520px);
     max-height: 90dvh;
-    background: #0b1020;
+    background: #040914;
     border: 4px solid #334155;
     border-radius: 28px;
     box-shadow: 0 20px 55px rgba(0,0,0,0.75);
@@ -2331,7 +2342,7 @@
     <button class="btn-primary" id="btn-vrm-dl-close" style="width:auto; padding:4px 9px; font-size:10px;">OK</button>
   </div>
 </div>
-<video id="cinema-3d-video" playsinline loop muted style="display:none;"></video>
+<video id="cinema-3d-video" playsinline webkit-playsinline loop muted preload="auto" style="position:fixed;left:-9999px;top:-9999px;width:16px;height:9px;opacity:0.01;pointer-events:none;"></video>
 <div id="cinema-live-overlay">
   <div id="cinema-live-bar">
     <button type="button" id="btn-live-open-laptop">💻 Ganti</button>
@@ -2571,13 +2582,45 @@
           </div>
         </div>
 
-        <div class="field" style="margin-top:6px;">
-          <label><span>✋ Jari Kiri (Buka / Genggam)</span><span id="val-finger-l">0%</span></label>
-          <input type="range" id="sl-finger-l" min="0" max="100" step="5" value="0">
-        </div>
-        <div class="field">
-          <label><span>🤚 Jari Kanan (Buka / Genggam)</span><span id="val-finger-r">0%</span></label>
-          <input type="range" id="sl-finger-r" min="0" max="100" step="5" value="0">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;">
+          <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:7px;">
+            <div style="display:flex; justify-content:space-between; font-size:10.5px; font-weight:800; color:#7dd3fc; margin-bottom:4px;">
+              <span>🤚 Tangan Kiri</span><span id="val-finger-l">0%</span>
+            </div>
+            <input type="range" id="sl-finger-l" min="0" max="100" step="5" value="0" style="width:100%;">
+            <div class="hand-gesture-row" style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-top:5px;">
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="relax" style="font-size:9px; padding:3px 2px;">Santai</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="open" style="font-size:9px; padding:3px 2px;">Buka</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="fist" style="font-size:9px; padding:3px 2px;">Kepal</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="peace" style="font-size:9.5px; padding:3px 2px;">✌️</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="thumb" style="font-size:9.5px; padding:3px 2px;">👍</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="l" data-g="point" style="font-size:9.5px; padding:3px 2px;">☝️</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-top:4px;">
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="l" data-arm="up" style="font-size:8.5px; padding:3px 2px;">↑ Naik</button>
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="l" data-arm="out" style="font-size:8.5px; padding:3px 2px;">← Rentang</button>
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="l" data-arm="down" style="font-size:8.5px; padding:3px 2px;">↓ Turun</button>
+            </div>
+          </div>
+          <div style="background:rgba(15,23,42,0.55); border:1px solid rgba(244,114,182,0.35); border-radius:10px; padding:7px;">
+            <div style="display:flex; justify-content:space-between; font-size:10.5px; font-weight:800; color:#f9a8d4; margin-bottom:4px;">
+              <span>✋ Tangan Kanan</span><span id="val-finger-r">0%</span>
+            </div>
+            <input type="range" id="sl-finger-r" min="0" max="100" step="5" value="0" style="width:100%;">
+            <div class="hand-gesture-row" style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-top:5px;">
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="relax" style="font-size:9px; padding:3px 2px;">Santai</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="open" style="font-size:9px; padding:3px 2px;">Buka</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="fist" style="font-size:9px; padding:3px 2px;">Kepal</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="peace" style="font-size:9.5px; padding:3px 2px;">✌️</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="thumb" style="font-size:9.5px; padding:3px 2px;">👍</button>
+              <button type="button" class="btn-secondary hg-btn" data-side="r" data-g="point" style="font-size:9.5px; padding:3px 2px;">☝️</button>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-top:4px;">
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="r" data-arm="up" style="font-size:8.5px; padding:3px 2px;">↑ Naik</button>
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="r" data-arm="out" style="font-size:8.5px; padding:3px 2px;">Rentang →</button>
+              <button type="button" class="btn-secondary arm-quick-btn" data-side="r" data-arm="down" style="font-size:8.5px; padding:3px 2px;">↓ Turun</button>
+            </div>
+          </div>
         </div>
         <div class="field" style="margin-top:8px;">
           <label><span>Kecepatan Animasi Timeline</span><span id="val-anim-spd">1.0x</span></label>
@@ -2604,6 +2647,7 @@
         </div>
         <div class="btn-row">
           <button class="btn-secondary" id="btn-reset-pose">Reset KF</button>
+          <button class="btn-secondary" id="btn-reset-all-pose" style="border-color:rgba(248,113,113,0.6); color:#fca5a5;">↺ Reset Pose</button>
           <button class="btn-secondary" id="btn-export-json">Export JSON</button>
           <label class="btn-secondary" style="text-align:center;">
             Import JSON
@@ -3048,7 +3092,7 @@ window.addEventListener('error', function(e) {
      4. THREE.JS SCENE — NIGHT SAKURA SCHOOL COURTYARD (LOW-SPEC FIRST)
      ========================================================= */
   const canvas = document.getElementById('game-canvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'default' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, powerPreference: 'default' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15)); // Crisp HD but lightweight
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
@@ -3650,8 +3694,18 @@ window.addEventListener('error', function(e) {
     new THREE.PlaneGeometry(13.9, 5.95),
     new THREE.MeshBasicMaterial({ map: makeCinemaPosterTex() })
   );
+  const cinemaNormalMat = cinemaScreenMesh.material;
+  const cinemaHoleMat = new THREE.MeshBasicMaterial({
+    color: 0x000000,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.NoBlending,
+    depthWrite: true,
+    depthTest: true
+  });
   cinemaScreenMesh.rotation.y = Math.PI; // Faces inward (-Z) toward sofa & players!
   cinemaScreenMesh.position.set(0, 3.3, 13.06);
+  cinemaScreenMesh.renderOrder = 999;
   terasMapGroup.add(cinemaScreenMesh);
 
   // === 3D LAPTOP BIOSKOP STATION (In front of cinema screen to play YouTube!) ===
@@ -5551,6 +5605,38 @@ window.addEventListener('error', function(e) {
     syncBoneSliders();
     showToast('Keyframe saat ini di-reset.');
   });
+  document.getElementById('btn-reset-all-pose')?.addEventListener('click', () => {
+    state.keyframes = [emptyKeyframe()];
+    state.activeKf = 0;
+    state.timelinePlaying = false;
+    activeCustomAnimTarget = null;
+    if (state.interaction === 'custom') state.interaction = 'idle';
+    Object.keys(state.customPose || {}).forEach(k => {
+      if (Array.isArray(state.customPose[k])) state.customPose[k] = [0, 0, 0];
+      else state.customPose[k] = 0;
+    });
+    activePoseData = { ...state.customPose };
+    state.fingerCurl = { l: 0, r: 0 };
+    state.handGesture = { l: null, r: null };
+    const slL = document.getElementById('sl-finger-l');
+    const slR = document.getElementById('sl-finger-r');
+    const vlL = document.getElementById('val-finger-l');
+    const vlR = document.getElementById('val-finger-r');
+    if (slL) slL.value = 0;
+    if (slR) slR.value = 0;
+    if (vlL) vlL.textContent = '0%';
+    if (vlR) vlR.textContent = '0%';
+    if (typeof applyVrmFingerCurl === 'function') {
+      applyVrmFingerCurl(playerRig, 'l', 0);
+      applyVrmFingerCurl(playerRig, 'r', 0);
+    }
+    const playBtn = document.getElementById('btn-kf-play');
+    if (playBtn) playBtn.textContent = '▶ Play';
+    if (typeof renderTimeline === 'function') renderTimeline();
+    if (typeof syncBoneSliders === 'function') syncBoneSliders();
+    if (typeof sendMyStateNow === 'function') sendMyStateNow();
+    showToast('↺ Semua pose, keyframe & jari di-reset ke netral!');
+  });
   document.getElementById('btn-export-json').addEventListener('click', () => {
     const data = JSON.stringify({ keyframes: state.keyframes, emotes: state.customEmotes }, null, 2);
     const blob = new Blob([data], { type: 'application/json' });
@@ -6823,11 +6909,15 @@ window.addEventListener('error', function(e) {
       if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo();
       return;
     }
-    const embedUrl = 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1';
+    const embedUrl = 'https://www.youtube.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1&modestbranding=1';
     frame.src = embedUrl;
-    window._liveYtActive = false;
+    const liveF = document.getElementById('yt-live-screen-frame');
+    if (liveF && liveF.src !== embedUrl) liveF.src = embedUrl;
+    window._liveYtActive = true;
+    window._lastYtId = videoId;
     empty.style.display = 'none';
-    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Buka Laptop Bioskop untuk menonton (atau Pilih Video .mp4 agar tampil 3D!)');
+    if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo(true);
+    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE BIOSKOP', 'Memuat video di layar 3D...');
     if (fb) {
       fb.href = 'https://www.youtube.com/watch?v=' + videoId;
       fb.style.display = 'inline-block';
@@ -7023,12 +7113,12 @@ window.addEventListener('error', function(e) {
       applyMap('teras', true);
     }
     if (typeof playerContainer !== 'undefined') {
-      playerContainer.position.set(0, 0, 2.2);
-      playerContainer.rotation.y = Math.PI;
+      playerContainer.position.set(2.8, 0, 3.2);
+      playerContainer.rotation.y = Math.PI - 0.16;
     }
     state.camMode = 0;
-    camYaw = Math.PI;
-    camPitch = -0.04;
+    camYaw = Math.PI + 0.14;
+    camPitch = -0.02;
     if (typeof sendMyStateNow === 'function') sendMyStateNow();
     showToast('🖥️ Langsung fokus ke layar lebar Bioskop Teras!');
   }
@@ -7041,7 +7131,7 @@ window.addEventListener('error', function(e) {
       saveYtHistory(raw.length > 34 ? ('Video ' + vid) : raw, vid, false);
       loadYoutubeCinema(vid, false);
       broadcastOnline({ type: 'yt_play', id: myPeerId, name: state.playerName, videoId: vid });
-      openModal('modal-cinema');
+      if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
     } else {
       saveYtHistory(raw, '', true);
       searchYoutubeVideos(raw, ['yt-results-cinema', 'yt-results-phone']);
@@ -7059,23 +7149,73 @@ window.addEventListener('error', function(e) {
 
   function setCinemaScreenNotice(title, subtitle) {
     if (cinemaVideoTex && cinemaVidEl && !cinemaVidEl.paused) return;
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const c = document.createElement('canvas'); c.width = 768; c.height = 329;
     const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 512, 256);
+    const grd = g.createLinearGradient(0, 0, 768, 329);
     grd.addColorStop(0, '#020617'); grd.addColorStop(0.5, '#082f49'); grd.addColorStop(1, '#020617');
-    g.fillStyle = grd; g.fillRect(0, 0, 512, 256);
-    g.strokeStyle = 'rgba(34,211,238,0.65)'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 244);
-    g.fillStyle = '#22d3ee'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
-    g.fillText('▶ ' + (title || 'NOW PLAYING'), 256, 118);
-    g.fillStyle = '#cbd5e1'; g.font = '20px sans-serif';
-    g.fillText(subtitle || '', 256, 158);
+    g.fillStyle = grd; g.fillRect(0, 0, 768, 329);
+    g.strokeStyle = 'rgba(34,211,238,0.65)'; g.lineWidth = 6; g.strokeRect(8, 8, 752, 313);
+    g.fillStyle = '#22d3ee'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center';
+    g.fillText('▶ ' + (title || 'NOW PLAYING'), 384, 146);
+    g.fillStyle = '#cbd5e1'; g.font = '24px sans-serif';
+    const words = String(subtitle || '').split(' ');
+    let line = '', y = 194;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (g.measureText(test).width > 640 && line) {
+        g.fillText(line, 384, y);
+        line = words[i]; y += 30;
+      } else { line = test; }
+    }
+    if (line) g.fillText(line, 384, y);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
-    cinemaScreenMesh.material.map = tex;
-    cinemaScreenMesh.material.needsUpdate = true;
+    cinemaNormalMat.color.setHex(0xffffff);
+    cinemaNormalMat.map = tex;
+    cinemaNormalMat.needsUpdate = true;
+    if (!window._liveYtActive) { cinemaScreenMesh.material = cinemaNormalMat; }
   }
 
-  function stopCinema3dVideo() {
+  function applyCinemaVideoTexture() {
+    if (!cinemaVidEl) return;
+    if (cinemaVideoTex) { try { cinemaVideoTex.dispose(); } catch (_) {} cinemaVideoTex = null; }
+    cinemaVideoTex = new THREE.VideoTexture(cinemaVidEl);
+    cinemaVideoTex.encoding = THREE.sRGBEncoding;
+    cinemaVideoTex.minFilter = THREE.LinearFilter;
+    cinemaVideoTex.magFilter = THREE.LinearFilter;
+    cinemaVideoTex.wrapS = THREE.ClampToEdgeWrapping;
+    cinemaVideoTex.wrapT = THREE.ClampToEdgeWrapping;
+    cinemaVideoTex.generateMipmaps = false;
+    cinemaNormalMat.color.setHex(0xffffff);
+    cinemaNormalMat.toneMapped = false;
+    cinemaNormalMat.map = cinemaVideoTex;
+    cinemaNormalMat.needsUpdate = true;
+    cinemaScreenMesh.material = cinemaNormalMat;
+    if (typeof cinemaVidEl.requestVideoFrameCallback === 'function') {
+      const onVidFrame = () => {
+        if (cinemaVideoTex && cinemaVidEl && !cinemaVidEl.paused) {
+          cinemaVideoTex.needsUpdate = true;
+          cinemaVidEl.requestVideoFrameCallback(onVidFrame);
+        }
+      };
+      cinemaVidEl.requestVideoFrameCallback(onVidFrame);
+    }
+  }
+
+  if (cinemaVidEl) {
+    cinemaVidEl.addEventListener('loadeddata', () => {
+      if (cinemaVideoTex) cinemaVideoTex.needsUpdate = true;
+    });
+    cinemaVidEl.addEventListener('playing', () => {
+      if (cinemaVideoTex) cinemaVideoTex.needsUpdate = true;
+      if (btnVidToggle) btnVidToggle.textContent = '⏸ Pause';
+    });
+    cinemaVidEl.addEventListener('error', () => {
+      if (cinemaVidStatus) cinemaVidStatus.textContent = '⚠ Video gagal dimuat. Pastikan format .mp4/.webm atau link langsung valid.';
+    });
+  }
+
+  function stopCinema3dVideo(keepNotice) {
     if (cinemaVidEl) {
       try { cinemaVidEl.pause(); } catch (_) {}
       cinemaVidEl.removeAttribute('src');
@@ -7089,8 +7229,11 @@ window.addEventListener('error', function(e) {
       cinemaVideoTex.dispose();
       cinemaVideoTex = null;
     }
-    cinemaScreenMesh.material.map = cinemaBlankTex;
-    cinemaScreenMesh.material.needsUpdate = true;
+    if (!keepNotice) {
+      cinemaNormalMat.map = cinemaBlankTex;
+      cinemaNormalMat.needsUpdate = true;
+      if (!window._liveYtActive) { cinemaScreenMesh.material = cinemaNormalMat; }
+    }
     if (btnVidToggle) btnVidToggle.style.display = 'none';
     if (btnVidMute) btnVidMute.style.display = 'none';
     if (btnVidStop) btnVidStop.style.display = 'none';
@@ -7102,21 +7245,19 @@ window.addEventListener('error', function(e) {
     inputCinemaVid.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      loadYoutubeCinema('', true);
       stopCinema3dVideo();
+      cinemaVidEl.removeAttribute('crossorigin');
       cinemaVideoObjUrl = URL.createObjectURL(file);
       cinemaVidEl.src = cinemaVideoObjUrl;
+      cinemaVidEl.load();
       cinemaVidEl.muted = false;
       cinemaVidEl.play().catch(() => {
         cinemaVidEl.muted = true;
         cinemaVidEl.play().catch(() => {});
         if (btnVidMute) btnVidMute.textContent = '🔇 Suara Off';
       });
-      cinemaVideoTex = new THREE.VideoTexture(cinemaVidEl);
-      cinemaVideoTex.encoding = THREE.sRGBEncoding;
-      cinemaVideoTex.minFilter = THREE.LinearFilter;
-      cinemaVideoTex.magFilter = THREE.LinearFilter;
-      cinemaScreenMesh.material.map = cinemaVideoTex;
-      cinemaScreenMesh.material.needsUpdate = true;
+      applyCinemaVideoTexture();
       if (btnVidToggle) { btnVidToggle.style.display = 'inline-block'; btnVidToggle.textContent = '⏸ Pause'; }
       if (btnVidMute) { btnVidMute.style.display = 'inline-block'; btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On'; }
       if (btnVidStop) btnVidStop.style.display = 'inline-block';
@@ -7150,23 +7291,20 @@ window.addEventListener('error', function(e) {
   });
   function playCinema3dUrl(url, silent) {
     if (!url || !cinemaVidEl) return;
+    loadYoutubeCinema('', true);
     stopCinema3dVideo();
     cinemaVidEl.setAttribute('playsinline', '');
     cinemaVidEl.setAttribute('webkit-playsinline', '');
     cinemaVidEl.crossOrigin = 'anonymous';
     cinemaVidEl.src = url;
+    cinemaVidEl.load();
     cinemaVidEl.muted = false;
     cinemaVidEl.play().catch(() => {
       cinemaVidEl.muted = true;
       cinemaVidEl.play().catch(() => {});
       if (btnVidMute) btnVidMute.textContent = '🔇 Suara Off';
     });
-    cinemaVideoTex = new THREE.VideoTexture(cinemaVidEl);
-    cinemaVideoTex.encoding = THREE.sRGBEncoding;
-    cinemaVideoTex.minFilter = THREE.LinearFilter;
-    cinemaVideoTex.magFilter = THREE.LinearFilter;
-    cinemaScreenMesh.material.map = cinemaVideoTex;
-    cinemaScreenMesh.material.needsUpdate = true;
+    applyCinemaVideoTexture();
     window._lastCinemaUrl = url;
     if (btnVidToggle) { btnVidToggle.style.display = 'inline-block'; btnVidToggle.textContent = '⏸ Pause'; }
     if (btnVidMute) { btnVidMute.style.display = 'inline-block'; btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On'; }
@@ -7712,37 +7850,109 @@ window.addEventListener('error', function(e) {
   });
 
 
-  // --- CUSTOM FINGER CURL (VRM FINGER BONES) ---
+  // --- CUSTOM FINGER CURL & VRCHAT-STYLE HAND GESTURES ---
   state.fingerCurl = { l: 0, r: 0 };
-  function applyVrmFingerCurl(rig, side, curl01) {
-    if (!rig || !rig.root || curl01 <= 0.001) return;
-    if (!rig._fingerBones) {
-      const fl = [], fr = [];
-      rig.root.traverse(obj => {
-        if (!obj.isBone && obj.type !== 'Bone') return;
-        const n = (obj.name || '').toLowerCase();
-        if (/(index|middle|ring|little|pinky|thumb)/.test(n)) {
-          if (/(left|_l|l_|\.l)/.test(n)) fl.push(obj);
-          else if (/(right|_r|r_|\.r)/.test(n)) fr.push(obj);
-        }
-      });
-      rig._fingerBones = { l: fl, r: fr };
-    }
-    const list = side === 'l' ? rig._fingerBones.l : rig._fingerBones.r;
-    const ang = curl01 * 1.15;
-    list.forEach(b => { b.rotation.z = side === 'l' ? -ang : ang; });
+  state.handGesture = { l: null, r: null };
+  const HAND_GESTURE_PRESETS = {
+    open:  { thumb: 0.0,  index: 0.0,  middle: 0.0,  ring: 0.0,  pinky: 0.0,  pct: 0 },
+    relax: { thumb: 0.14, index: 0.18, middle: 0.24, ring: 0.30, pinky: 0.35, pct: 25 },
+    fist:  { thumb: 0.85, index: 1.0,  middle: 1.0,  ring: 1.0,  pinky: 1.0,  pct: 100 },
+    peace: { thumb: 0.72, index: 0.04, middle: 0.04, ring: 0.96, pinky: 0.98, pct: 55 },
+    thumb: { thumb: 0.0,  index: 0.95, middle: 0.98, ring: 1.0,  pinky: 1.0,  pct: 80 },
+    point: { thumb: 0.78, index: 0.02, middle: 0.96, ring: 0.98, pinky: 1.0,  pct: 75 }
+  };
+  function detectFingerKey(name) {
+    if (name.includes('thumb')) return 'thumb';
+    if (name.includes('index')) return 'index';
+    if (name.includes('middle')) return 'middle';
+    if (name.includes('ring')) return 'ring';
+    if (name.includes('little') || name.includes('pinky')) return 'pinky';
+    return null;
+  }
+  function cacheFingerBones(rig) {
+    if (rig._fingerBones) return rig._fingerBones;
+    const fl = [], fr = [];
+    rig.root.traverse(obj => {
+      if (!obj.isBone && obj.type !== 'Bone') return;
+      const n = (obj.name || '').toLowerCase();
+      const fk = detectFingerKey(n);
+      if (!fk) return;
+      const entry = { bone: obj, key: fk };
+      if (/(left|_l|l_|\.l)/.test(n)) fl.push(entry);
+      else if (/(right|_r|r_|\.r)/.test(n)) fr.push(entry);
+    });
+    rig._fingerBones = { l: fl, r: fr };
+    return rig._fingerBones;
+  }
+  function applyVrmFingerCurl(rig, side, curl01, gestureKey) {
+    if (!rig || !rig.root) return;
+    const cache = cacheFingerBones(rig);
+    const list = side === 'l' ? cache.l : cache.r;
+    const preset = gestureKey ? HAND_GESTURE_PRESETS[gestureKey] : null;
+    const sign = side === 'l' ? -1 : 1;
+    list.forEach(({ bone, key }) => {
+      const amt = preset ? (preset[key] || 0) : Math.max(0, Math.min(1, curl01 || 0));
+      bone.rotation.z = sign * amt * (key === 'thumb' ? 0.72 : 1.15);
+    });
   }
   const slFL = document.getElementById('sl-finger-l');
   const slFR = document.getElementById('sl-finger-r');
   if (slFL) slFL.addEventListener('input', () => {
+    state.handGesture.l = null;
     state.fingerCurl.l = parseInt(slFL.value, 10) / 100;
     document.getElementById('val-finger-l').textContent = slFL.value + '%';
-    applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l);
+    applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l, null);
   });
   if (slFR) slFR.addEventListener('input', () => {
+    state.handGesture.r = null;
     state.fingerCurl.r = parseInt(slFR.value, 10) / 100;
     document.getElementById('val-finger-r').textContent = slFR.value + '%';
-    applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r);
+    applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r, null);
+  });
+  document.querySelectorAll('.hg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const side = btn.dataset.side;
+      const g = btn.dataset.g;
+      const p = HAND_GESTURE_PRESETS[g];
+      if (!p) return;
+      state.handGesture[side] = g;
+      state.fingerCurl[side] = p.pct / 100;
+      const sl = document.getElementById(side === 'l' ? 'sl-finger-l' : 'sl-finger-r');
+      const vl = document.getElementById(side === 'l' ? 'val-finger-l' : 'val-finger-r');
+      if (sl) sl.value = p.pct;
+      if (vl) vl.textContent = p.pct + '%';
+      applyVrmFingerCurl(playerRig, side, state.fingerCurl[side], g);
+      if (typeof sfxClick === 'function') sfxClick();
+      showToast((side === 'l' ? '🤚 Tangan Kiri: ' : '✋ Tangan Kanan: ') + btn.textContent.trim());
+    });
+  });
+  document.querySelectorAll('.arm-quick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const side = btn.dataset.side;
+      const mode = btn.dataset.arm;
+      const kf = state.keyframes[state.activeKf] || emptyKeyframe();
+      const armKey = side === 'l' ? 'leftArm' : 'rightArm';
+      const elbKey = side === 'l' ? 'leftElbow' : 'rightElbow';
+      const handKey = side === 'l' ? 'leftHand' : 'rightHand';
+      if (!kf[armKey]) kf[armKey] = { x: 0, y: 0, z: 0 };
+      if (!kf[elbKey]) kf[elbKey] = { x: 0, y: 0, z: 0 };
+      if (!kf[handKey]) kf[handKey] = { x: 0, y: 0, z: 0 };
+      if (mode === 'up') {
+        kf[armKey] = { x: -1.65, y: 0, z: side === 'l' ? 0.35 : -0.35 };
+        kf[elbKey] = { x: -0.42, y: 0, z: 0 };
+      } else if (mode === 'out') {
+        kf[armKey] = { x: -0.15, y: 0, z: side === 'l' ? 1.25 : -1.25 };
+        kf[elbKey] = { x: -0.12, y: 0, z: 0 };
+      } else {
+        kf[armKey] = { x: 0, y: 0, z: 0 };
+        kf[elbKey] = { x: 0, y: 0, z: 0 };
+        kf[handKey] = { x: 0, y: 0, z: 0 };
+      }
+      state.keyframes[state.activeKf] = kf;
+      if (typeof syncBoneSliders === 'function') syncBoneSliders();
+      if (typeof sfxClick === 'function') sfxClick();
+      showToast((side === 'l' ? '🤚 Lengan Kiri ' : '✋ Lengan Kanan ') + (mode === 'up' ? 'diangkat' : (mode === 'out' ? 'direntangkan' : 'diturunkan')) + '!');
+    });
   });
 
   // Emote confirmation card buttons
@@ -8320,32 +8530,92 @@ window.addEventListener('error', function(e) {
     });
 
     if (typeof state.fingerCurl === 'object') {
-      if (state.fingerCurl.l > 0) applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l);
-      if (state.fingerCurl.r > 0) applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r);
+      const hgL = state.handGesture ? state.handGesture.l : null;
+      const hgR = state.handGesture ? state.handGesture.r : null;
+      if (hgL || state.fingerCurl.l > 0) applyVrmFingerCurl(playerRig, 'l', state.fingerCurl.l, hgL);
+      if (hgR || state.fingerCurl.r > 0) applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r, hgR);
     }
     updateJointGizmos();
     if (typeof updateCameraBehindCulling === 'function') updateCameraBehindCulling();
     renderer.render(scene, camera);
 
-    // Update floating Laptop Bioskop button & projected live YouTube screen in Teras
+    // Update floating Laptop Bioskop button & exact 3D matrix3d YouTube screen in Teras
     const lapBtn = document.getElementById('laptop-tag-btn');
     const liveOv = document.getElementById('cinema-live-overlay');
     const inLobbyNow = document.body.classList.contains('in-lobby');
     if (terasMapGroup.visible && !inLobbyNow) {
-      // Never draw HTML iframe on top of the 3D canvas (prevents covering the player's skin!)
-      if (liveOv) liveOv.style.display = 'none';
+      const anyPlaying = !!(window._liveYtActive || (typeof cinemaVideoTex !== 'undefined' && cinemaVideoTex));
+      if (liveOv) {
+        if (window._liveYtActive && camera.position.z < 13.0) {
+          cinemaScreenMesh.updateMatrixWorld();
+          const vw = window.innerWidth, vh = window.innerHeight;
+          const localCorners = [
+            new THREE.Vector3(-6.95,  2.975, 0.02), // top-left (facing -Z viewer)
+            new THREE.Vector3( 6.95,  2.975, 0.02), // top-right
+            new THREE.Vector3( 6.95, -2.975, 0.02), // bottom-right
+            new THREE.Vector3(-6.95, -2.975, 0.02)  // bottom-left
+          ];
+          const pts = [];
+          let valid = true;
+          for (let i = 0; i < 4; i++) {
+            const wc = localCorners[i].clone().applyMatrix4(cinemaScreenMesh.matrixWorld);
+            const cc = new THREE.Vector4(wc.x, wc.y, wc.z, 1).applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+            if (cc.w <= 0.15) { valid = false; break; }
+            const nx = cc.x / cc.w, ny = cc.y / cc.w;
+            pts.push([(nx * 0.5 + 0.5) * vw, (-ny * 0.5 + 0.5) * vh]);
+          }
+          if (valid) {
+            const minX = Math.min(pts[0][0], pts[1][0], pts[2][0], pts[3][0]);
+            const maxX = Math.max(pts[0][0], pts[1][0], pts[2][0], pts[3][0]);
+            const minY = Math.min(pts[0][1], pts[1][1], pts[2][1], pts[3][1]);
+            const maxY = Math.max(pts[0][1], pts[1][1], pts[2][1], pts[3][1]);
+            const onViewport = maxX > 0 && minX < vw && maxY > 0 && minY < vh && (pts[1][0] - pts[0][0]) > -20;
+            if (onViewport) {
+              const H = solveHomography960(pts);
+              if (H) {
+                liveOv.style.display = 'block';
+                liveOv.style.transform = `matrix3d(${H[0]},${H[3]},0,${H[6]},${H[1]},${H[4]},0,${H[7]},0,0,1,0,${H[2]},${H[5]},0,1)`;
+                if (cinemaScreenMesh.material !== cinemaHoleMat) {
+                  cinemaScreenMesh.material = cinemaHoleMat;
+                  cinemaScreenMesh.material.needsUpdate = true;
+                }
+              } else {
+                liveOv.style.display = 'none';
+                if (cinemaScreenMesh.material === cinemaHoleMat) {
+                  cinemaScreenMesh.material = cinemaNormalMat;
+                  cinemaScreenMesh.material.needsUpdate = true;
+                }
+              }
+            } else { liveOv.style.display = 'none'; }
+          } else { liveOv.style.display = 'none'; }
+        } else {
+          liveOv.style.display = 'none';
+          if (cinemaScreenMesh.material === cinemaHoleMat) {
+            cinemaScreenMesh.material = cinemaNormalMat;
+            cinemaScreenMesh.material.needsUpdate = true;
+          }
+        }
+      }
       if (lapBtn) {
-        const lp = new THREE.Vector3(2.35, 1.55, 10.65).project(camera);
-        const onScr = lp.z > -1 && lp.z < 1 && lp.x > -1.05 && lp.x < 1.05 && lp.y > -1.05 && lp.y < 1.05;
-        if (onScr) {
-          lapBtn.style.display = 'block';
-          lapBtn.style.left = ((lp.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-          lapBtn.style.top = ((-lp.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-        } else { lapBtn.style.display = 'none'; }
+        if (anyPlaying) {
+          lapBtn.style.display = 'none';
+        } else {
+          const lp = new THREE.Vector3(2.35, 1.55, 10.65).project(camera);
+          const onScr = lp.z > -1 && lp.z < 1 && lp.x > -1.05 && lp.x < 1.05 && lp.y > -1.05 && lp.y < 1.05;
+          if (onScr) {
+            lapBtn.style.display = 'block';
+            lapBtn.style.left = ((lp.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+            lapBtn.style.top = ((-lp.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+          } else { lapBtn.style.display = 'none'; }
+        }
       }
     } else {
       if (lapBtn) lapBtn.style.display = 'none';
       if (liveOv) liveOv.style.display = 'none';
+      if (cinemaScreenMesh.material === cinemaHoleMat) {
+        cinemaScreenMesh.material = cinemaNormalMat;
+        cinemaScreenMesh.material.needsUpdate = true;
+      }
     }
 
     // Overhead name & speech bubbles (NPC Hana removed)
@@ -8355,6 +8625,36 @@ window.addEventListener('error', function(e) {
     } else {
       pTag.style.opacity = '0';
     }
+  }
+
+  // Exact 2D->2D projective homography mapping (0,0)-(960,411) onto 4 projected 3D screen corners
+  function solveHomography960(dst) {
+    const W = 960, H = 411;
+    const src = [[0, 0], [W, 0], [W, H], [0, H]];
+    const A = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = src[i];
+      const [X, Y] = dst[i];
+      A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
+      A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+    }
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      let maxRow = i;
+      for (let k = i + 1; k < n; k++) {
+        if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+      }
+      if (Math.abs(A[maxRow][i]) < 1e-10) return null;
+      const tmp = A[i]; A[i] = A[maxRow]; A[maxRow] = tmp;
+      const pivot = A[i][i];
+      for (let k = i; k < n + 1; k++) A[i][k] /= pivot;
+      for (let k = 0; k < n; k++) {
+        if (k === i) continue;
+        const factor = A[k][i];
+        for (let j = i; j < n + 1; j++) A[k][j] -= factor * A[i][j];
+      }
+    }
+    return [A[0][8], A[1][8], A[2][8], A[3][8], A[4][8], A[5][8], A[6][8], A[7][8]];
   }
 
   // --- CAMERA-BEHIND FRUSTUM CULLING (anti-lag for Android & web) ---
