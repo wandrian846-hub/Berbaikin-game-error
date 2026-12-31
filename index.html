@@ -468,6 +468,70 @@
     text-align: center;
   }
   #emote-req-card.show { display: block; }
+  #vrm-dl-card {
+    position: fixed;
+    top: 66px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 65;
+    display: none;
+    width: min(90vw, 310px);
+    background: rgba(15, 23, 42, 0.96);
+    border: 1.5px solid rgba(34, 211, 238, 0.85);
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+  }
+  #vrm-dl-card.show { display: block; }
+  .vrm-dl-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .vrm-dl-spin {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 3px solid rgba(56, 189, 248, 0.25);
+    border-top-color: #22d3ee;
+    border-right-color: #f472b6;
+    animation: vrmSpin 0.85s linear infinite;
+    flex-shrink: 0;
+  }
+  .vrm-dl-spin.done {
+    animation: none;
+    border-color: #22c55e;
+    background: rgba(34, 197, 94, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  @keyframes vrmSpin { to { transform: rotate(360deg); } }
+  .vrm-dl-bar-bg {
+    width: 100%;
+    height: 8px;
+    border-radius: 99px;
+    background: rgba(255,255,255,0.12);
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .vrm-dl-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #06b6d4, #ec4899, #22c55e);
+    background-size: 200% 100%;
+    transition: width 0.18s ease-out;
+    animation: vrmBarFlow 1.4s linear infinite;
+  }
+  @keyframes vrmBarFlow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
   #modal-phone {
     padding: 8px;
     align-items: center;
@@ -2073,6 +2137,19 @@
         <button class="btn-primary" id="btn-yt-play" style="background:linear-gradient(135deg,#0284c7,#22d3ee);">▶ Putar &amp; Kirim ke Semua</button>
         <button class="btn-secondary" id="btn-yt-stop">⏹ Stop</button>
       </div>
+      <div style="margin-top:8px; background:rgba(6,182,212,0.1); border:1px solid rgba(34,211,238,0.35); border-radius:10px; padding:8px;">
+        <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-bottom:6px;">🖥️ Putar Video Langsung di Layar 3D Bioskop Teras</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+          <label class="btn-primary" style="width:auto; padding:6px 10px; font-size:10.5px; cursor:pointer; background:linear-gradient(135deg,#0891b2,#22d3ee);">
+            📁 Pilih Video (.mp4 / .webm)
+            <input type="file" id="input-cinema-video" accept="video/mp4,video/webm,video/quicktime,video/*" hidden>
+          </label>
+          <button type="button" class="btn-secondary" id="btn-cinema-vid-toggle" style="width:auto; padding:6px 9px; font-size:10.5px; display:none;">⏸ Pause</button>
+          <button type="button" class="btn-secondary" id="btn-cinema-vid-mute" style="width:auto; padding:6px 9px; font-size:10.5px; display:none;">🔇 Suara Off</button>
+          <button type="button" class="btn-secondary" id="btn-cinema-vid-stop" style="width:auto; padding:6px 9px; font-size:10.5px; display:none;">⏹ Matikan</button>
+        </div>
+        <div id="cinema-vid-status" style="font-size:10px; color:#94a3b8; margin-top:4px;">Pilih file video agar langsung diputar live di layar besar 3D Teras.</div>
+      </div>
       <div style="margin-top:8px; text-align:center;">
         <a id="yt-fallback-link" href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" style="display:none; color:#7dd3fc; font-size:11.5px; font-weight:700; text-decoration:underline;">↗ Jika error di iframe, buka langsung di YouTube</a>
       </div>
@@ -2085,6 +2162,22 @@
   </div>
 </div>
 
+<div id="vrm-dl-card">
+  <div class="vrm-dl-top">
+    <div class="vrm-dl-spin" id="vrm-dl-spin"></div>
+    <div style="flex:1; min-width:0;">
+      <div id="vrm-dl-title" style="font-size:12px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mengunduh skin...</div>
+      <div id="vrm-dl-status" style="font-size:10.5px; color:#7dd3fc;">Menghubungkan...</div>
+    </div>
+    <div id="vrm-dl-pct" style="font-size:12px; font-weight:900; color:#22d3ee;">0%</div>
+  </div>
+  <div class="vrm-dl-bar-bg"><div class="vrm-dl-bar-fill" id="vrm-dl-bar"></div></div>
+  <div id="vrm-dl-actions" style="display:none; gap:6px; justify-content:flex-end; margin-top:4px;">
+    <button class="btn-secondary" id="btn-vrm-dl-save" style="width:auto; padding:4px 9px; font-size:10px;">💾 Simpan File</button>
+    <button class="btn-primary" id="btn-vrm-dl-close" style="width:auto; padding:4px 9px; font-size:10px;">OK</button>
+  </div>
+</div>
+<video id="cinema-3d-video" playsinline loop muted style="display:none;"></video>
 <div id="emote-req-card">
   <div id="emote-req-text" style="font-size:12.5px; font-weight:700; margin-bottom:10px; line-height:1.35;"></div>
   <div style="display:flex; gap:8px; justify-content:center;">
@@ -5259,7 +5352,12 @@ window.addEventListener('error', function(e) {
       if (entry) {
         if (!entry._chunks) entry._chunks = new Array(msg.total);
         entry._chunks[msg.idx] = msg.b64;
-        if (entry._chunks.filter(Boolean).length === msg.total) {
+        const gotCount = entry._chunks.filter(Boolean).length;
+        const pct = Math.min(99, Math.round((gotCount / msg.total) * 100));
+        if (pendingAutoDlPeers.has(entry.ownerId) && typeof updateVrmDlCard === 'function') {
+          updateVrmDlCard(entry.name, 'Mengunduh dari ' + (entry.owner || 'Pemain') + ' (' + gotCount + '/' + msg.total + ')', pct, false);
+        }
+        if (gotCount === msg.total) {
           try {
             const binStr = atob(entry._chunks.join(''));
             const bytes = new Uint8Array(binStr.length);
@@ -5268,10 +5366,13 @@ window.addEventListener('error', function(e) {
             entry._chunks = null;
             saveVrmSkin('dl_' + entry.name, entry.name, entry.data);
             renderRoomSkins();
-            showToast('💾 Skin "' + entry.name + '" otomatis tersimpan!');
             if (pendingAutoDlPeers.has(entry.ownerId)) {
               pendingAutoDlPeers.delete(entry.ownerId);
-              triggerDownloadVrm(entry.name, entry.data);
+              if (typeof finishVrmDlAndEquip === 'function') {
+                finishVrmDlAndEquip(entry.name, entry.data);
+              }
+            } else {
+              showToast('💾 Skin "' + entry.name + '" otomatis tersimpan!');
             }
           } catch (_) {}
         }
@@ -5575,16 +5676,75 @@ window.addEventListener('error', function(e) {
     }
     if (!silent) showToast('📤 Skin "' + currentPlayerVrm.name + '" dibagikan ke semua pemain!');
   }
+  let _lastDlVrm = null;
+  let _vrmDlHideTimer = null;
+  function updateVrmDlCard(name, statusTxt, pct, isDone) {
+    const card = document.getElementById('vrm-dl-card');
+    if (!card) return;
+    if (_vrmDlHideTimer) { clearTimeout(_vrmDlHideTimer); _vrmDlHideTimer = null; }
+    card.classList.add('show');
+    const ti = document.getElementById('vrm-dl-title');
+    const st = document.getElementById('vrm-dl-status');
+    const pc = document.getElementById('vrm-dl-pct');
+    const br = document.getElementById('vrm-dl-bar');
+    const sp = document.getElementById('vrm-dl-spin');
+    const ac = document.getElementById('vrm-dl-actions');
+    if (ti) ti.textContent = name || 'skin.vrm';
+    if (st) st.textContent = statusTxt || '';
+    const p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+    if (pc) pc.textContent = p + '%';
+    if (br) br.style.width = p + '%';
+    if (sp) {
+      sp.classList.toggle('done', !!isDone);
+      sp.textContent = isDone ? '✓' : '';
+    }
+    if (ac) ac.style.display = isDone ? 'flex' : 'none';
+  }
+  function finishVrmDlAndEquip(name, buffer) {
+    if (!buffer) return;
+    _lastDlVrm = { name: name || 'skin.vrm', data: buffer.slice(0) };
+    updateVrmDlCard(name, 'Memasang skin ke karaktermu...', 96, false);
+    setTimeout(() => {
+      try {
+        loadVrmFromFile(null, false, { name: _lastDlVrm.name, data: _lastDlVrm.data.slice(0) });
+        saveVrmSkin('player', _lastDlVrm.name, _lastDlVrm.data);
+      } catch (_) {}
+      updateVrmDlCard(_lastDlVrm.name, '✅ Selesai! Skin langsung dipakai.', 100, true);
+      showToast('✨ Skin "' + _lastDlVrm.name + '" berhasil dipakai!');
+      _vrmDlHideTimer = setTimeout(() => {
+        const c = document.getElementById('vrm-dl-card');
+        if (c) c.classList.remove('show');
+      }, 6500);
+    }, 320);
+  }
+  const _btnDlSave = document.getElementById('btn-vrm-dl-save');
+  const _btnDlClose = document.getElementById('btn-vrm-dl-close');
+  if (_btnDlSave) _btnDlSave.addEventListener('click', () => {
+    if (_lastDlVrm) triggerDownloadVrm(_lastDlVrm.name, _lastDlVrm.data);
+  });
+  if (_btnDlClose) _btnDlClose.addEventListener('click', () => {
+    document.getElementById('vrm-dl-card')?.classList.remove('show');
+  });
+
   function requestOrDownloadPeerSkin(peerId, skinName) {
     let found = null;
     roomSkins.forEach(sk => { if (sk.ownerId === peerId && sk.data) found = sk; });
     if (found) {
-      triggerDownloadVrm(found.name, found.data);
+      let prog = 12;
+      updateVrmDlCard(found.name, 'Menyiapkan skin...', prog, false);
+      const anim = setInterval(() => {
+        prog = Math.min(92, prog + 24);
+        updateVrmDlCard(found.name, 'Mengunduh skin...', prog, false);
+        if (prog >= 92) {
+          clearInterval(anim);
+          finishVrmDlAndEquip(found.name, found.data);
+        }
+      }, 140);
       return;
     }
     pendingAutoDlPeers.add(peerId);
+    updateVrmDlCard(skinName || 'skin.vrm', 'Meminta skin dari pemain...', 8, false);
     broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: peerId });
-    showToast('⬇ Mengunduh otomatis skin "' + (skinName || 'VRM') + '"...');
   }
   document.getElementById('btn-share-my-skin').addEventListener('click', () => shareMyVrmSkinNow(false));
 
@@ -5749,10 +5909,12 @@ window.addEventListener('error', function(e) {
       frame.src = '';
       empty.style.display = 'flex';
       if (fb) fb.style.display = 'none';
+      if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo();
       return;
     }
     frame.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0&playsinline=1';
     empty.style.display = 'none';
+    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Ketuk tombol Bioskop untuk menonton');
     if (fb) {
       fb.href = 'https://www.youtube.com/watch?v=' + videoId;
       fb.style.display = 'inline-block';
@@ -5955,8 +6117,106 @@ window.addEventListener('error', function(e) {
       searchYoutubeVideos(raw, ['yt-results-cinema', 'yt-results-phone']);
     }
   });
+  // --- 3D CINEMA SCREEN VIDEO PLAYER (THREE.VideoTexture) ---
+  const cinemaBlankTex = cinemaScreenMesh.material.map;
+  let cinemaVideoTex = null;
+  let cinemaVideoObjUrl = null;
+  const cinemaVidEl = document.getElementById('cinema-3d-video');
+  const cinemaVidStatus = document.getElementById('cinema-vid-status');
+  const btnVidToggle = document.getElementById('btn-cinema-vid-toggle');
+  const btnVidMute = document.getElementById('btn-cinema-vid-mute');
+  const btnVidStop = document.getElementById('btn-cinema-vid-stop');
+
+  function setCinemaScreenNotice(title, subtitle) {
+    if (cinemaVideoTex && cinemaVidEl && !cinemaVidEl.paused) return;
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 512, 256);
+    grd.addColorStop(0, '#020617'); grd.addColorStop(0.5, '#082f49'); grd.addColorStop(1, '#020617');
+    g.fillStyle = grd; g.fillRect(0, 0, 512, 256);
+    g.strokeStyle = 'rgba(34,211,238,0.65)'; g.lineWidth = 6; g.strokeRect(6, 6, 500, 244);
+    g.fillStyle = '#22d3ee'; g.font = 'bold 34px sans-serif'; g.textAlign = 'center';
+    g.fillText('▶ ' + (title || 'NOW PLAYING'), 256, 118);
+    g.fillStyle = '#cbd5e1'; g.font = '20px sans-serif';
+    g.fillText(subtitle || '', 256, 158);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    cinemaScreenMesh.material.map = tex;
+    cinemaScreenMesh.material.needsUpdate = true;
+  }
+
+  function stopCinema3dVideo() {
+    if (cinemaVidEl) {
+      try { cinemaVidEl.pause(); } catch (_) {}
+      cinemaVidEl.removeAttribute('src');
+      cinemaVidEl.load();
+    }
+    if (cinemaVideoObjUrl) {
+      try { URL.revokeObjectURL(cinemaVideoObjUrl); } catch (_) {}
+      cinemaVideoObjUrl = null;
+    }
+    if (cinemaVideoTex) {
+      cinemaVideoTex.dispose();
+      cinemaVideoTex = null;
+    }
+    cinemaScreenMesh.material.map = cinemaBlankTex;
+    cinemaScreenMesh.material.needsUpdate = true;
+    if (btnVidToggle) btnVidToggle.style.display = 'none';
+    if (btnVidMute) btnVidMute.style.display = 'none';
+    if (btnVidStop) btnVidStop.style.display = 'none';
+    if (cinemaVidStatus) cinemaVidStatus.textContent = 'Pilih file video agar langsung diputar live di layar besar 3D Teras.';
+  }
+
+  const inputCinemaVid = document.getElementById('input-cinema-video');
+  if (inputCinemaVid && cinemaVidEl) {
+    inputCinemaVid.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      stopCinema3dVideo();
+      cinemaVideoObjUrl = URL.createObjectURL(file);
+      cinemaVidEl.src = cinemaVideoObjUrl;
+      cinemaVidEl.muted = false;
+      cinemaVidEl.play().catch(() => {
+        cinemaVidEl.muted = true;
+        cinemaVidEl.play().catch(() => {});
+        if (btnVidMute) btnVidMute.textContent = '🔇 Suara Off';
+      });
+      cinemaVideoTex = new THREE.VideoTexture(cinemaVidEl);
+      cinemaVideoTex.encoding = THREE.sRGBEncoding;
+      cinemaVideoTex.minFilter = THREE.LinearFilter;
+      cinemaVideoTex.magFilter = THREE.LinearFilter;
+      cinemaScreenMesh.material.map = cinemaVideoTex;
+      cinemaScreenMesh.material.needsUpdate = true;
+      if (btnVidToggle) { btnVidToggle.style.display = 'inline-block'; btnVidToggle.textContent = '⏸ Pause'; }
+      if (btnVidMute) { btnVidMute.style.display = 'inline-block'; btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On'; }
+      if (btnVidStop) btnVidStop.style.display = 'inline-block';
+      if (cinemaVidStatus) cinemaVidStatus.textContent = '▶ Diputar di layar 3D Teras: ' + file.name;
+      showToast('🎬 Video diputar langsung di layar 3D Teras!');
+      e.target.value = '';
+    });
+  }
+  if (btnVidToggle && cinemaVidEl) {
+    btnVidToggle.addEventListener('click', () => {
+      if (cinemaVidEl.paused) {
+        cinemaVidEl.play().catch(() => {});
+        btnVidToggle.textContent = '⏸ Pause';
+      } else {
+        cinemaVidEl.pause();
+        btnVidToggle.textContent = '▶ Play';
+      }
+    });
+  }
+  if (btnVidMute && cinemaVidEl) {
+    btnVidMute.addEventListener('click', () => {
+      cinemaVidEl.muted = !cinemaVidEl.muted;
+      btnVidMute.textContent = cinemaVidEl.muted ? '🔇 Suara Off' : '🔊 Suara On';
+    });
+  }
+  if (btnVidStop) btnVidStop.addEventListener('click', stopCinema3dVideo);
+
   document.getElementById('btn-yt-stop').addEventListener('click', () => {
     loadYoutubeCinema('', true);
+    stopCinema3dVideo();
     broadcastOnline({ type: 'yt_stop', id: myPeerId });
     showToast('⏹ Video bioskop dihentikan.');
   });
@@ -6894,6 +7154,7 @@ window.addEventListener('error', function(e) {
       if (state.fingerCurl.r > 0) applyVrmFingerCurl(playerRig, 'r', state.fingerCurl.r);
     }
     updateJointGizmos();
+    if (typeof updateCameraBehindCulling === 'function') updateCameraBehindCulling();
     renderer.render(scene, camera);
 
     // Overhead name & speech bubbles (NPC Hana removed)
@@ -6903,6 +7164,84 @@ window.addEventListener('error', function(e) {
     } else {
       pTag.style.opacity = '0';
     }
+  }
+
+  // --- CAMERA-BEHIND FRUSTUM CULLING (anti-lag for Android & web) ---
+  const _cullCamPos = new THREE.Vector3();
+  const _cullCamFwd = new THREE.Vector3();
+  const _cullObjPos = new THREE.Vector3();
+  const _cullDir = new THREE.Vector3();
+  const _cullItems = [];
+  let _cullInited = false;
+  let _cullFrame = 0;
+
+  function initCameraCullingList() {
+    if (_cullInited) return;
+    _cullInited = true;
+    const registerGroup = (grp, mapKey, skipObjs) => {
+      if (!grp) return;
+      grp.children.forEach(obj => {
+        if (!obj || obj.isLight || skipObjs.has(obj)) return;
+        let radius = 6;
+        try {
+          const box = new THREE.Box3().setFromObject(obj);
+          const sz = new THREE.Vector3();
+          box.getSize(sz);
+          radius = Math.max(sz.x, sz.y, sz.z) * 0.65 + 4;
+          // Skip giant floor/wall/ceiling planes so zero background holes ever appear
+          if (Math.max(sz.x, sz.z) > 60 && mapKey === 'jakarta') return;
+          if (Math.max(sz.x, sz.y, sz.z) > 22 && mapKey === 'teras') return;
+        } catch (_) {}
+        obj.traverse(ch => { if (ch.isMesh) ch.frustumCulled = true; });
+        _cullItems.push({ obj, mapKey, radius, maxDist: mapKey === 'teras' ? 42 : 165 });
+      });
+    };
+    const skipSet = new Set([jktGround, terasFloor, terasCeiling, tBackWall, tFrontWall, tLeftWall, tRightWall, cinemaFrame, cinemaBezel, cinemaScreenMesh]);
+    registerGroup(jakartaMapGroup, 'jakarta', skipSet);
+    registerGroup(terasMapGroup, 'teras', skipSet);
+  }
+
+  function updateCameraBehindCulling() {
+    if (!_cullInited) initCameraCullingList();
+    // Adjust camera far clip per map to skip distant geometry immediately
+    const targetFar = (state.map === 'teras') ? 55 : 210;
+    if (Math.abs(camera.far - targetFar) > 1) {
+      camera.far = targetFar;
+      camera.updateProjectionMatrix();
+    }
+    // Run every 2nd frame for ultra-low CPU overhead
+    if ((_cullFrame++ & 1) !== 0) return;
+
+    camera.getWorldPosition(_cullCamPos);
+    camera.getWorldDirection(_cullCamFwd);
+
+    const activeMap = state.map || 'jakarta';
+    for (let i = 0; i < _cullItems.length; i++) {
+      const it = _cullItems[i];
+      if (it.mapKey !== activeMap) continue;
+      it.obj.getWorldPosition(_cullObjPos);
+      _cullDir.subVectors(_cullObjPos, _cullCamPos);
+      const distSq = _cullDir.lengthSq();
+      const dot = _cullDir.dot(_cullCamFwd);
+      // Visible only when in front of camera (with generous edge margin) and within draw distance
+      const show = (dot >= -it.radius) && (distSq <= it.maxDist * it.maxDist);
+      if (it.obj.visible !== show) it.obj.visible = show;
+    }
+
+    // Cull remote players that are clearly behind the camera or too far away
+    remotePeers.forEach(p => {
+      if (!p || !p.rig || !p.rig.root) return;
+      if (p.map !== activeMap) {
+        p.rig.root.visible = false;
+        return;
+      }
+      p.rig.root.getWorldPosition(_cullObjPos);
+      _cullDir.subVectors(_cullObjPos, _cullCamPos);
+      const dot = _cullDir.dot(_cullCamFwd);
+      const distSq = _cullDir.lengthSq();
+      const maxPeerDist = activeMap === 'teras' ? 40 : 120;
+      p.rig.root.visible = (dot >= -4.5) && (distSq <= maxPeerDist * maxPeerDist);
+    });
   }
 
   function updateFullscreenBtnUI() {
