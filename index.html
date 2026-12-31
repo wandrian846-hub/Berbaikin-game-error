@@ -339,14 +339,19 @@
   #br-quick-dock {
     position: fixed;
     right: 16px;
-    bottom: 185px;
+    bottom: 196px;
     display: flex;
     flex-direction: row;
     gap: 8px;
     z-index: 16;
   }
   @media (orientation: landscape) and (max-height: 520px) {
-    #br-quick-dock { right: 122px; bottom: 14px; gap: 6px; }
+    #br-quick-dock { right: 122px; bottom: 112px; gap: 6px; }
+  }
+  #btn-toggle-mic.mic-on {
+    background: linear-gradient(135deg, #16a34a, #22c55e) !important;
+    border-color: #86efac !important;
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.7) !important;
   }
   #action-cluster {
     bottom: 18px;
@@ -486,6 +491,57 @@
     backdrop-filter: blur(8px);
   }
   #vrm-dl-card.show { display: block; }
+  #cinema-live-overlay {
+    position: fixed;
+    z-index: 9;
+    display: none;
+    overflow: hidden;
+    border-radius: 6px;
+    border: 1.5px solid rgba(34, 211, 238, 0.8);
+    background: #020617;
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.35);
+  }
+  #cinema-live-overlay iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  #cinema-live-bar {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    display: flex;
+    gap: 5px;
+    z-index: 3;
+  }
+  #cinema-live-bar button {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(34, 211, 238, 0.6);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 7px;
+    cursor: pointer;
+  }
+  #laptop-tag-btn {
+    position: fixed;
+    z-index: 12;
+    display: none;
+    transform: translate(-50%, -100%);
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid #22d3ee;
+    color: #e0f2fe;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 99px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    white-space: nowrap;
+  }
+  #laptop-tag-btn:active { transform: translate(-50%, -100%) scale(0.95); }
   #map-loading-overlay {
     position: fixed;
     inset: 0;
@@ -2001,15 +2057,11 @@
     <span class="top-icon-box green">📱</span>
     <span class="top-icon-lbl">HP</span>
   </button>
-  <button class="top-icon-btn" id="btn-toggle-mic" title="On/Off Mic Voice Chat">
-    <span class="top-icon-box blue" id="mic-icon-box"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></span>
-    <span class="top-icon-lbl" id="mic-lbl">Mic Off</span>
-  </button>
 </div>
 <div id="action-cluster" class="hud">
-  <button class="act-circle" id="btn-audio" title="Musik & Suara">
-    <span id="audio-icon">🔊</span>
-    <span class="act-mini-label">Suara</span>
+  <button class="act-circle" id="btn-toggle-mic" title="On/Off Mic Voice Chat">
+    <span id="mic-icon-box" style="display:flex;align-items:center;justify-content:center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></span>
+    <span class="act-mini-label" id="mic-lbl">Mic Off</span>
   </button>
   <button class="act-circle sprint" id="btn-sprint" title="Lari (Shift)">
     <span>🏃</span>
@@ -2195,6 +2247,7 @@
         <button class="btn-primary" id="btn-yt-play" style="background:linear-gradient(135deg,#0284c7,#22d3ee);">▶ Putar &amp; Kirim ke Semua</button>
         <button class="btn-secondary" id="btn-yt-stop">⏹ Stop</button>
       </div>
+      <button type="button" class="btn-primary" id="btn-yt-fullscreen-screen" style="margin-top:6px; background:linear-gradient(135deg,#0f766e,#14b8a6);">🖥️ Langsung ke Layar Lebar Bioskop</button>
       <div style="margin-top:8px; background:rgba(6,182,212,0.1); border:1px solid rgba(34,211,238,0.35); border-radius:10px; padding:8px;">
         <div style="font-size:11px; font-weight:800; color:#7dd3fc; margin-bottom:6px;">🖥️ Putar Video Langsung di Layar 3D Bioskop Teras</div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
@@ -2275,6 +2328,14 @@
   </div>
 </div>
 <video id="cinema-3d-video" playsinline loop muted style="display:none;"></video>
+<div id="cinema-live-overlay">
+  <div id="cinema-live-bar">
+    <button type="button" id="btn-live-open-laptop">💻 Ganti</button>
+    <button type="button" id="btn-live-close-yt">✕</button>
+  </div>
+  <iframe id="yt-live-screen-frame" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+</div>
+<button type="button" id="laptop-tag-btn">💻 Laptop Bioskop</button>
 <div id="emote-req-card">
   <div id="emote-req-text" style="font-size:12.5px; font-weight:700; margin-bottom:10px; line-height:1.35;"></div>
   <div style="display:flex; gap:8px; justify-content:center;">
@@ -2966,7 +3027,7 @@ window.addEventListener('error', function(e) {
     document.getElementById('left-hand-btn').classList.toggle('active', state.holdingHands);
     document.getElementById('btn-sprint').classList.toggle('active', state.sprinting);
     document.getElementById('btn-sit').classList.toggle('active-toggle', state.sitting);
-    document.getElementById('audio-icon').textContent = state.audioOn ? '🔊' : '🔇';
+    const _aIcon = document.getElementById('audio-icon'); if (_aIcon) _aIcon.textContent = state.audioOn ? '🔊' : '🔇';
     document.getElementById('vignette').classList.toggle('romantic', state.interaction === 'hug' || state.interaction === 'intimate' || state.interaction === 'kiss');
   }
 
@@ -3588,6 +3649,45 @@ window.addEventListener('error', function(e) {
   cinemaScreenMesh.rotation.y = Math.PI; // Faces inward (-Z) toward sofa & players!
   cinemaScreenMesh.position.set(0, 3.3, 13.06);
   terasMapGroup.add(cinemaScreenMesh);
+
+  // === 3D LAPTOP BIOSKOP STATION (In front of cinema screen to play YouTube!) ===
+  function makeLaptopScreenTex() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+    const g = c.getContext('2d');
+    const grd = g.createLinearGradient(0, 0, 256, 160);
+    grd.addColorStop(0, '#0f172a'); grd.addColorStop(1, '#082f49');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 160);
+    g.fillStyle = '#ef4444'; g.beginPath(); g.roundRect ? g.roundRect(92, 46, 72, 48, 12) : g.rect(92, 46, 72, 48); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(118, 56); g.lineTo(118, 84); g.lineTo(142, 70); g.closePath(); g.fill();
+    g.fillStyle = '#7dd3fc'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center';
+    g.fillText('YOUTUBE BIOSKOP', 128, 126);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+  const laptopStation = new THREE.Group();
+  laptopStation.position.set(2.35, 0, 10.65);
+  laptopStation.rotation.y = Math.PI;
+  const lapStandMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const lapLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.92, 8), lapStandMat);
+  lapLeg.position.y = 0.46; laptopStation.add(lapLeg);
+  const lapFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.48, 0.08, 12), lapStandMat);
+  lapFoot.position.y = 0.04; laptopStation.add(lapFoot);
+  const lapTray = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.07, 0.95), lapStandMat);
+  lapTray.position.y = 0.95; laptopStation.add(lapTray);
+  // Open 3D Laptop base + backlit cyan keyboard strip + glowing screen
+  const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.64), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+  lapBase.position.set(0, 1.0, 0.06); laptopStation.add(lapBase);
+  const lapKeys = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.34), new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.45 }));
+  lapKeys.rotation.x = -Math.PI / 2; lapKeys.position.set(0, 1.025, 0.02); laptopStation.add(lapKeys);
+  const lapLid = new THREE.Group();
+  lapLid.position.set(0, 1.01, -0.25);
+  lapLid.rotation.x = -0.32;
+  const lapBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.03), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+  lapBack.position.set(0, 0.29, 0); lapLid.add(lapBack);
+  const lapScr = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.5), new THREE.MeshBasicMaterial({ map: makeLaptopScreenTex() }));
+  lapScr.position.set(0, 0.29, 0.018); lapLid.add(lapScr);
+  laptopStation.add(lapLid);
+  terasMapGroup.add(laptopStation);
 
   // Dual matte-black cinema speaker towers flanking the screen
   [-8.6, 8.6].forEach(sx => {
@@ -5730,7 +5830,8 @@ window.addEventListener('error', function(e) {
     showToast(names[state.camMode]);
     sfxClick();
   });
-  document.getElementById('btn-audio').addEventListener('click', () => {
+  const _btnAudioEl = document.getElementById('btn-audio');
+  if (_btnAudioEl) _btnAudioEl.addEventListener('click', () => {
     state.audioOn = !state.audioOn;
     updateHUD();
     if (state.audioOn) { ensureAudio(); sfxClick(); }
@@ -6061,6 +6162,18 @@ window.addEventListener('error', function(e) {
       if (msg.targetId === myPeerId && currentPlayerVrm) {
         shareMyVrmSkinNow(true);
       }
+    } else if (msg.type === 'req_skin_missing') {
+      if (msg.targetId === myPeerId && _mySkinChunkCache && _mySkinChunkCache.skinId === msg.skinId && Array.isArray(msg.missing)) {
+        const { skinId, b64, chunkSize, total } = _mySkinChunkCache;
+        msg.missing.forEach((idx, k) => {
+          const part = b64.slice(idx * chunkSize, (idx + 1) * chunkSize);
+          if (part) {
+            setTimeout(() => {
+              broadcastOnline({ type: 'skin_chunk', id: myPeerId, skinId, idx, total, b64: part });
+            }, 25 + k * 35);
+          }
+        });
+      }
     } else if (msg.type === 'chat') {
       appendChat('sys', msg.name + ': ' + msg.text);
       if (typeof pushWaMessage === 'function') {
@@ -6350,19 +6463,21 @@ window.addEventListener('error', function(e) {
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     const b64 = btoa(bin);
-    const chunkSize = 24000;
+    const chunkSize = 16000;
     const total = Math.ceil(b64.length / chunkSize);
-    roomSkins.set(skinId, { id: skinId, name: currentPlayerVrm.name, owner: state.playerName, ownerId: myPeerId, size: bytes.length, data: currentPlayerVrm.data.slice(0) });
+    _mySkinChunkCache = { skinId, b64, chunkSize, total };
+    roomSkins.set(skinId, { id: skinId, name: currentPlayerVrm.name, owner: state.playerName, ownerId: myPeerId, size: bytes.length, total, data: currentPlayerVrm.data.slice(0) });
     renderRoomSkins();
     broadcastOnline({ type: 'skin_meta', id: myPeerId, name: state.playerName, skinId, skinName: currentPlayerVrm.name, size: bytes.length, total });
     for (let i = 0; i < total; i++) {
       const part = b64.slice(i * chunkSize, (i + 1) * chunkSize);
       setTimeout(() => {
         broadcastOnline({ type: 'skin_chunk', id: myPeerId, skinId, idx: i, total, b64: part });
-      }, 25 + i * 18);
+      }, 40 + i * 35);
     }
     if (!silent) showToast('📤 Skin "' + currentPlayerVrm.name + '" dibagikan ke semua pemain!');
   }
+  let _mySkinChunkCache = null;
   let _lastDlVrm = null;
   let _vrmDlHideTimer = null;
   let _vrmDlWatchdog = null;
@@ -6372,18 +6487,39 @@ window.addEventListener('error', function(e) {
     _vrmDlWatchdog = setTimeout(() => {
       if (!pendingAutoDlPeers.has(peerId)) return;
       const tries = _vrmDlRetries.get(peerId) || 0;
-      if (tries < 2) {
+      // Check if we already have partial chunks so we ONLY request missing ones!
+      let partial = null;
+      roomSkins.forEach(sk => { if (sk.ownerId === peerId && !sk.data && sk._chunks && sk.total) partial = sk; });
+      if (partial && tries < 6) {
+        const missing = [];
+        for (let i = 0; i < partial.total; i++) {
+          if (!partial._chunks[i]) missing.push(i);
+          if (missing.length >= 45) break;
+        }
+        const got = partial._chunks.filter(Boolean).length;
+        const pct = Math.min(96, 16 + Math.round((got / partial.total) * 80));
         _vrmDlRetries.set(peerId, tries + 1);
-        updateVrmDlCard(skinName, 'Mempercepat unduhan (' + (tries + 1) + ')...', 14 + tries * 6, false);
+        updateVrmDlCard(skinName, 'Melengkapi sisa skin (' + got + '/' + partial.total + ')...', pct, false);
+        broadcastOnline({ type: 'req_skin_missing', id: myPeerId, targetId: peerId, skinId: partial.id, missing });
+        _resetVrmDlWatchdog(peerId, skinName);
+      } else if (tries < 3) {
+        _vrmDlRetries.set(peerId, tries + 1);
+        updateVrmDlCard(skinName, 'Menarik ulang skin (' + (tries + 1) + ')...', 15, false);
         broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: peerId });
         _resetVrmDlWatchdog(peerId, skinName);
       } else {
-        pendingAutoDlPeers.delete(peerId);
-        updateVrmDlCard(skinName, 'Gagal: pastikan pemilik skin masih online & <= 8 MB', 0, true);
-        const sp = document.getElementById('vrm-dl-spin');
-        if (sp) sp.textContent = '!';
+        // Keep retrying quietly when MQTT is still online rather than wrongly saying offline!
+        _vrmDlRetries.set(peerId, 0);
+        if (mqttConnected) {
+          updateVrmDlCard(skinName, 'Melanjutkan unduhan skin...', 20, false);
+          broadcastOnline({ type: 'req_skin', id: myPeerId, targetId: peerId });
+          _resetVrmDlWatchdog(peerId, skinName);
+        } else {
+          pendingAutoDlPeers.delete(peerId);
+          updateVrmDlCard(skinName, 'Koneksi terputus, silakan ketuk ulang', 0, true);
+        }
       }
-    }, 5500);
+    }, 9000);
   }
   function updateVrmDlCard(name, statusTxt, pct, isDone) {
     const card = document.getElementById('vrm-dl-card');
@@ -6588,6 +6724,7 @@ window.addEventListener('error', function(e) {
     if (micEnabled) {
       micEnabled = false;
       if (localMicStream) localMicStream.getAudioTracks().forEach(tr => { tr.enabled = false; });
+      document.getElementById('btn-toggle-mic')?.classList.remove('mic-on');
       if (icn) { icn.classList.remove('mic-on'); icn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>'; }
       updateMicVoiceCount();
       showToast('🔇 Mic dimatikan.');
@@ -6604,6 +6741,7 @@ window.addEventListener('error', function(e) {
         localMicStream.getAudioTracks().forEach(tr => { tr.enabled = true; });
       }
       micEnabled = true;
+      document.getElementById('btn-toggle-mic')?.classList.add('mic-on');
       if (icn) { icn.classList.add('mic-on'); icn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;"><rect x="9" y="2" width="6" height="11" rx="3"/><path fill="none" d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>'; }
       if (typeof broadcastOnline === 'function') broadcastOnline({ type: 'mic_ready', id: myPeerId });
       callAllConnectedPeersWithMic();
@@ -6629,14 +6767,23 @@ window.addEventListener('error', function(e) {
     if (!frame || !empty) return;
     if (!videoId) {
       frame.src = '';
+      const liveF = document.getElementById('yt-live-screen-frame');
+      if (liveF) liveF.src = '';
+      window._liveYtActive = false;
+      const ov = document.getElementById('cinema-live-overlay');
+      if (ov) ov.style.display = 'none';
       empty.style.display = 'flex';
       if (fb) fb.style.display = 'none';
       if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo();
       return;
     }
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0&playsinline=1';
+    const embedUrl = 'https://www.youtube-nocookie.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1';
+    frame.src = embedUrl;
+    const liveF = document.getElementById('yt-live-screen-frame');
+    if (liveF) liveF.src = embedUrl;
+    window._liveYtActive = true;
     empty.style.display = 'none';
-    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Ketuk tombol Bioskop untuk menonton');
+    if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE DIPUTAR', 'Video tampil langsung di layar bioskop!');
     if (fb) {
       fb.href = 'https://www.youtube.com/watch?v=' + videoId;
       fb.style.display = 'inline-block';
@@ -6719,8 +6866,7 @@ window.addEventListener('error', function(e) {
           saveYtHistory(it.title || ('Video ' + vid), vid, false);
           loadYoutubeCinema(vid, false);
           broadcastOnline({ type: 'yt_play', id: myPeerId, name: state.playerName, videoId: vid });
-          closeModal('modal-phone');
-          openModal('modal-cinema');
+          if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
         });
         box.appendChild(row);
       });
@@ -6826,6 +6972,23 @@ window.addEventListener('error', function(e) {
   document.getElementById('btn-open-cinema').addEventListener('click', () => {
     openModal('modal-cinema');
   });
+  function focusCinemaWideScreen() {
+    closeModal('modal-phone');
+    closeModal('modal-cinema');
+    if (state.map !== 'teras' && typeof applyMap === 'function') {
+      applyMap('teras', true);
+    }
+    if (typeof playerContainer !== 'undefined') {
+      playerContainer.position.set(0, 0, 5.2);
+      playerContainer.rotation.y = Math.PI;
+    }
+    state.camMode = 0;
+    camYaw = Math.PI;
+    camPitch = 0.04;
+    if (typeof sendMyStateNow === 'function') sendMyStateNow();
+    showToast('🖥️ Langsung fokus ke layar lebar Bioskop Teras!');
+  }
+  document.getElementById('btn-yt-fullscreen-screen')?.addEventListener('click', focusCinemaWideScreen);
   document.getElementById('btn-yt-play').addEventListener('click', () => {
     const raw = (document.getElementById('input-yt-url').value || '').trim();
     if (!raw) { showToast('Masukkan link video atau kata kunci pencarian YouTube.'); return; }
@@ -6834,6 +6997,7 @@ window.addEventListener('error', function(e) {
       saveYtHistory(raw.length > 34 ? ('Video ' + vid) : raw, vid, false);
       loadYoutubeCinema(vid, false);
       broadcastOnline({ type: 'yt_play', id: myPeerId, name: state.playerName, videoId: vid });
+      focusCinemaWideScreen();
     } else {
       saveYtHistory(raw, '', true);
       searchYoutubeVideos(raw, ['yt-results-cinema', 'yt-results-phone']);
@@ -6936,6 +7100,17 @@ window.addEventListener('error', function(e) {
   }
   if (btnVidStop) btnVidStop.addEventListener('click', stopCinema3dVideo);
 
+  document.getElementById('laptop-tag-btn')?.addEventListener('click', () => {
+    sfxClick(); openModal('modal-cinema');
+  });
+  document.getElementById('btn-live-open-laptop')?.addEventListener('click', () => {
+    sfxClick(); openModal('modal-cinema');
+  });
+  document.getElementById('btn-live-close-yt')?.addEventListener('click', () => {
+    loadYoutubeCinema('', true);
+    broadcastOnline({ type: 'yt_stop', id: myPeerId });
+    showToast('⏹ Video bioskop dihentikan.');
+  });
   document.getElementById('btn-yt-stop').addEventListener('click', () => {
     loadYoutubeCinema('', true);
     stopCinema3dVideo();
@@ -7359,8 +7534,7 @@ window.addEventListener('error', function(e) {
       document.getElementById('input-yt-url').value = raw;
       loadYoutubeCinema(vid, false);
       broadcastOnline({ type: 'yt_play', id: myPeerId, name: state.playerName, videoId: vid });
-      closeModal('modal-phone');
-      openModal('modal-cinema');
+      if (typeof focusCinemaWideScreen === 'function') focusCinemaWideScreen();
     } else {
       saveYtHistory(raw, '', true);
       document.getElementById('input-yt-url').value = raw;
@@ -8064,6 +8238,45 @@ window.addEventListener('error', function(e) {
     updateJointGizmos();
     if (typeof updateCameraBehindCulling === 'function') updateCameraBehindCulling();
     renderer.render(scene, camera);
+
+    // Update floating Laptop Bioskop button & projected live YouTube screen in Teras
+    const lapBtn = document.getElementById('laptop-tag-btn');
+    const liveOv = document.getElementById('cinema-live-overlay');
+    const inLobbyNow = document.body.classList.contains('in-lobby');
+    if (terasMapGroup.visible && !inLobbyNow) {
+      if (lapBtn) {
+        const lp = new THREE.Vector3(2.35, 1.85, 10.65).project(camera);
+        const onScr = lp.z > -1 && lp.z < 1 && lp.x > -1.05 && lp.x < 1.05 && lp.y > -1.05 && lp.y < 1.05;
+        if (onScr) {
+          lapBtn.style.display = 'block';
+          lapBtn.style.left = ((lp.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+          lapBtn.style.top = ((-lp.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+        } else { lapBtn.style.display = 'none'; }
+      }
+      if (liveOv && window._liveYtActive && !document.getElementById('modal-cinema')?.classList.contains('open')) {
+        const cLT = new THREE.Vector3(6.95, 6.27, 13.04).project(camera);
+        const cRB = new THREE.Vector3(-6.95, 0.33, 13.04).project(camera);
+        const cMid = new THREE.Vector3(0, 3.3, 13.04).project(camera);
+        if (cMid.z > -1 && cMid.z < 1) {
+          const x1 = (cLT.x * 0.5 + 0.5) * window.innerWidth;
+          const y1 = (-cLT.y * 0.5 + 0.5) * window.innerHeight;
+          const x2 = (cRB.x * 0.5 + 0.5) * window.innerWidth;
+          const y2 = (-cRB.y * 0.5 + 0.5) * window.innerHeight;
+          const lx = Math.min(x1, x2), ty = Math.min(y1, y2);
+          const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+          if (w > 60 && h > 34) {
+            liveOv.style.display = 'block';
+            liveOv.style.left = lx + 'px';
+            liveOv.style.top = ty + 'px';
+            liveOv.style.width = w + 'px';
+            liveOv.style.height = h + 'px';
+          } else { liveOv.style.display = 'none'; }
+        } else { liveOv.style.display = 'none'; }
+      } else if (liveOv) { liveOv.style.display = 'none'; }
+    } else {
+      if (lapBtn) lapBtn.style.display = 'none';
+      if (liveOv) liveOv.style.display = 'none';
+    }
 
     // Overhead name & speech bubbles (NPC Hana removed)
     nTag.style.opacity = '0';
