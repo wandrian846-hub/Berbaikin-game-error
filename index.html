@@ -498,8 +498,8 @@
     position: fixed;
     left: 0;
     top: 0;
-    width: 960px;
-    height: 411px;
+    width: 640px;
+    height: 274px;
     z-index: 1;
     display: none;
     overflow: hidden;
@@ -6932,20 +6932,31 @@ window.addEventListener('error', function(e) {
       const liveF = document.getElementById('yt-live-screen-frame');
       if (liveF) liveF.src = '';
       window._liveYtActive = false;
+      window._lastCinemaMatStr = '';
+      if (typeof renderer !== 'undefined' && renderer.setPixelRatio) {
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+      }
       const ov = document.getElementById('cinema-live-overlay');
       if (ov) ov.style.display = 'none';
       empty.style.display = 'flex';
+      empty.innerHTML = 'Pilih lagu/video YouTube untuk diputar di Layar 3D Teras.';
       if (fb) fb.style.display = 'none';
       if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo();
       return;
     }
-    const embedUrl = 'https://www.youtube.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1&modestbranding=1';
-    frame.src = embedUrl;
+    const embedUrl = 'https://www.youtube.com/embed/' + videoId + '?rel=0&playsinline=1&autoplay=1&modestbranding=1&vq=medium&iv_load_policy=3';
+    // CRITICAL ANTI-LAG: Never play BOTH modal iframe & 3D screen iframe at the same time!
+    if (frame && frame.src) frame.src = '';
     const liveF = document.getElementById('yt-live-screen-frame');
     if (liveF && liveF.src !== embedUrl) liveF.src = embedUrl;
     window._liveYtActive = true;
     window._lastYtId = videoId;
-    empty.style.display = 'none';
+    window._lastCinemaMatStr = '';
+    if (typeof renderer !== 'undefined' && renderer.setPixelRatio) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+    }
+    empty.style.display = 'flex';
+    empty.innerHTML = '<div style="text-align:center;color:#7dd3fc;font-size:12px;font-weight:700;padding:14px;">▶ YouTube sedang diputar langsung di <b>Layar 3D Teras</b><br><span style="color:#94a3b8;font-size:10px;font-weight:400;">Mode 1 stream aktif (hemat kuota &amp; anti-lag)</span></div>';
     if (typeof stopCinema3dVideo === 'function') stopCinema3dVideo(true);
     if (typeof setCinemaScreenNotice === 'function') setCinemaScreenNotice('YOUTUBE BIOSKOP', 'Memuat video di layar 3D...');
     if (fb) {
@@ -8840,8 +8851,12 @@ window.addEventListener('error', function(e) {
             if (onViewport) {
               const H = solveHomography960(pts);
               if (H) {
-                liveOv.style.display = 'block';
-                liveOv.style.transform = `matrix3d(${H[0]},${H[3]},0,${H[6]},${H[1]},${H[4]},0,${H[7]},0,0,1,0,${H[2]},${H[5]},0,1)`;
+                const matStr = `matrix3d(${H[0].toFixed(5)},${H[3].toFixed(5)},0,${H[6].toFixed(7)},${H[1].toFixed(5)},${H[4].toFixed(5)},0,${H[7].toFixed(7)},0,0,1,0,${H[2].toFixed(2)},${H[5].toFixed(2)},0,1)`;
+                if (liveOv.style.display !== 'block') liveOv.style.display = 'block';
+                if (window._lastCinemaMatStr !== matStr) {
+                  liveOv.style.transform = matStr;
+                  window._lastCinemaMatStr = matStr;
+                }
                 if (biBtn) biBtn.style.display = 'inline-block';
                 if (cinemaScreenMesh.material !== cinemaHoleMat) {
                   cinemaScreenMesh.material = cinemaHoleMat;
@@ -8903,7 +8918,7 @@ window.addEventListener('error', function(e) {
 
   // Exact 2D->2D projective homography mapping (0,0)-(960,411) onto 4 projected 3D screen corners
   function solveHomography960(dst) {
-    const W = 960, H = 411;
+    const W = 640, H = 274;
     const src = [[0, 0], [W, 0], [W, H], [0, H]];
     const A = [];
     for (let i = 0; i < 4; i++) {
